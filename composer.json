@@ -13,7 +13,6 @@
         "laravel/framework": "13.30.0.0",
         "laravel/horizon": "^5.47",
         "laravel/mcp": "^1.0",
-        "laravel/octane": "^2.26",
         "laravel/passport": "^13.7",
         "laravel/sanctum": "^4.0",
         "laravel/telescope": "^5.22",

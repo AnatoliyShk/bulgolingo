@@ -41,7 +41,3 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 /images-for-exercises/
-
-**/caddy
-frankenphp
-frankenphp-worker.php
