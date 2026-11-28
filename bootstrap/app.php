@@ -27,11 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureIsAdmin::class,
             'admin.visitor-restrict' => RestrictAdminVisitor::class,
+            'throttle' => SlidingWindowThrottle::class,
         ]);
-    })
-    ->withMiddleware(function (Middleware $middleware) {
+
         $middleware->throttleApi();
-        $middleware->alias(['throttle' => SlidingWindowThrottle::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
