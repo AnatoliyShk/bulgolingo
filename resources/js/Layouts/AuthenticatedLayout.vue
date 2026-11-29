@@ -11,7 +11,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue'
 const showingNavigationDropdown = ref(false);
 
 const page = usePage();
-const canAccessAdmin = computed(() => page.props.auth.isAdmin || page.props.auth.isAdminVisitor);
+const canAccessAdmin = computed(() => page.props.auth?.isAdmin || page.props.auth?.isAdminVisitor);
 </script>
 
 <template>
@@ -72,7 +72,7 @@ const canAccessAdmin = computed(() => page.props.auth.isAdmin || page.props.auth
                                                 type="button"
                                                 class="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none dark:bg-gray-800 dark:text-gray-400 dark:hover:text-gray-300"
                                             >
-                                                {{ $page.props.auth.user.name }}
+                                                {{ $page.props.auth?.user?.name }}
 
                                                 <svg
                                                     class="-me-0.5 ms-2 h-4 w-4"
@@ -189,10 +189,10 @@ const canAccessAdmin = computed(() => page.props.auth.isAdmin || page.props.auth
                             <div
                                 class="text-base font-medium text-gray-800 dark:text-gray-200"
                             >
-                                {{ $page.props.auth.user.name }}
+                                {{ $page.props.auth?.user?.name }}
                             </div>
                             <div class="text-sm font-medium text-gray-500">
-                                {{ $page.props.auth.user.email }}
+                                {{ $page.props.auth?.user?.email }}
                             </div>
                         </div>
 

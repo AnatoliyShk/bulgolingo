@@ -13,7 +13,7 @@ const props = defineProps({
 
 const { theme } = useTheme()
 const page    = usePage()
-const isAdmin = computed(() => page.props.auth.isAdmin)
+const isAdmin = computed(() => page.props.auth?.isAdmin)
 
 // ── Map geometry ──
 const ROW_GAP = 132   // vertical px between nodes

@@ -6,7 +6,7 @@ import { computed } from 'vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 
 const page = usePage();
-const isAdminVisitor = computed(() => page.props.auth.isAdminVisitor);
+const isAdminVisitor = computed(() => page.props.auth?.isAdminVisitor);
 </script>
 
 <template>

@@ -8,10 +8,10 @@ import TutorBot from '@/Components/TutorBot.vue'
 import TutorBotAdminSwitch from '@/Components/TutorBotAdminSwitch.vue'
 
 const page = usePage()
-const isAuthenticated = computed(() => !!page.props.auth.user)
+const isAuthenticated = computed(() => !!page.props.auth?.user)
 const appName = computed(() => page.props.appName)
 const tutorEnabled = computed(() => page.props.tutorEnabled ?? false)
-const isAdmin = computed(() => page.props.auth.isAdmin ?? false)
+const isAdmin = computed(() => page.props.auth?.isAdmin ?? false)
 const continueLessonId = computed(() => page.props.continueLessonId ?? null)
 const continueHref = computed(() =>
     continueLessonId.value ? `/lesson/${continueLessonId.value}` : '/learning-paths'

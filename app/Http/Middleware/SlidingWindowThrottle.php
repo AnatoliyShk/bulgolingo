@@ -10,12 +10,21 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 
 class SlidingWindowThrottle extends ThrottleRequests
 {
+    /**
+     * Counts the request against every limit in one atomic Redis script. The
+     * keys share a hash tag so they land in the same Redis Cluster slot. The
+     * script returns {0, failed limit index, retry after} when it rejects and
+     * {1, remaining per limit...} when it allows, and the response headers keep
+     * the lowest remaining across limits, as Laravel's do. A Redis failure
+     * lets the request through, so an outage does not take the app down,
+     * except on the tutor: it is public and every reply is a paid model call,
+     * so without a working limit it answers 503 instead.
+     */
     protected function handleRequest($request, Closure $next, array $limits)
     {
         $limits = array_values($limits);
         $now = microtime(true);
 
-        // Hash tag: every key for this request lands in the same Redis Cluster slot.
         $tag = '{'.$limits[0]->key.'}';
 
         $keys = [];
@@ -34,10 +43,11 @@ class SlidingWindowThrottle extends ThrottleRequests
         } catch (\Throwable $e) {
             report($e);
 
-            return $next($request); // fail open: a Redis outage shouldn't take the API down
+            abort_if($request->routeIs('tutor.ask'), 503);
+
+            return $next($request);
         }
 
-        // Rejected: {0, failed limit index, retry after}. Allowed: {1, remaining per limit...}
         if ((int) $result[0] === 0) {
             $limit = $limits[$result[1] - 1];
             $headers = $this->getHeaders($limit->maxAttempts, 0, (int) $result[2]);
@@ -49,7 +59,6 @@ class SlidingWindowThrottle extends ThrottleRequests
 
         $response = $next($request);
 
-        // Laravel keeps the lowest "remaining" across limits in the headers.
         foreach ($limits as $i => $limit) {
             $response = $this->addHeaders($response, $limit->maxAttempts, (int) $result[$i + 1]);
         }

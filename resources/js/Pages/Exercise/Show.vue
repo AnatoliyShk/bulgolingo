@@ -21,7 +21,7 @@ const props = defineProps({
 })
 
 const page    = usePage()
-const isAdmin = computed(() => page.props.auth.isAdmin)
+const isAdmin = computed(() => page.props.auth?.isAdmin)
 
 const showForm = ref(false)
 watch(() => props.exercise.id, () => { showForm.value = false })

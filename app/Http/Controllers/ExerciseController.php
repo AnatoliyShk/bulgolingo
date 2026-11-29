@@ -40,6 +40,14 @@ class ExerciseController extends Controller
      * lesson-complete page once none is left, or to the dashboard when the
      * exercise belongs to no lesson. One the user cannot see is a 404, as in
      * show().
+     *
+     * shortcut: the answer is checked in the browser and never sent here, so a
+     * script can complete any visible exercise without answering. XP is paid
+     * once per exercise ever (ExperienceCountUpdate), which caps the gain at the
+     * catalog size. Hiding the answers would not change that, since every type
+     * has 2-4 choices and unlimited retries. Upgrade if the leaderboard starts
+     * to matter: check answers on the server and pay XP only for a correct
+     * first attempt.
      */
     public function complete(Request $request, Exercise $exercise)
     {
