@@ -8,6 +8,7 @@ use App\Models\Type;
 use App\Models\User;
 use App\Models\UserLexema;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -21,11 +22,15 @@ class StatsService
         private readonly ExerciseActivityCacheService $activityCache,
     ) {}
 
-    public function build(User $user): array
+    /**
+     * Everything the stats page shows for $user as of $now, which the caller
+     * reads once.
+     */
+    public function build(User $user, CarbonInterface $now): array
     {
         $completedLessonStats = $this->completedLessonStats($user);
 
-        $days = $this->activityDayRange();
+        $days = $this->activityDayRange($now);
         $countsByTypeAndDay = $this->exerciseActivityCounts($user->id, $days);
 
         return [
@@ -92,10 +97,14 @@ class StatsService
      * them. This range is the one definition of the window — the database
      * fallback reads its first day rather than counting back on its own, so
      * the two cannot drift into a query narrower than the chart it fills.
+     * The days are learner days, ending on $now's date in the learner time
+     * zone, so the chart and the streak agree on which day an answer fell on.
      */
-    private function activityDayRange(): Collection
+    private function activityDayRange(CarbonInterface $now): Collection
     {
-        return collect(range(48, 0))->map(fn ($i) => now()->subDays($i)->toDateString());
+        $today = $now->copy()->setTimezone(config('learning.timezone'))->startOfDay();
+
+        return collect(range(48, 0))->map(fn ($i) => $today->copy()->subDays($i)->toDateString());
     }
 
     /**
@@ -126,15 +135,25 @@ class StatsService
     }
 
     /**
+     * Completions per type and learner day. created_at is stored in UTC
+     * without a zone, so it is read as UTC and converted to the learner time
+     * zone before its date is taken, and the window opens at the first day's
+     * learner midnight, converted back to UTC to compare with the column.
+     *
      * @return Collection<string, Collection<string, int>> keyed by ExerciseType value, then by day
      */
     private function exerciseActivityCountsFromDatabase(int $userId, Collection $days): Collection
     {
+        $timezone = config('learning.timezone');
+
         $rawActivity = DB::table('user_exercise_completions')
             ->join('exercises', 'exercises.id', '=', 'user_exercise_completions.exercise_id')
-            ->selectRaw('exercises.decision_type, DATE(user_exercise_completions.created_at) as day, COUNT(*) as cnt')
+            ->selectRaw(
+                "exercises.decision_type, DATE(user_exercise_completions.created_at AT TIME ZONE 'UTC' AT TIME ZONE ?) as day, COUNT(*) as cnt",
+                [$timezone],
+            )
             ->where('user_exercise_completions.user_id', $userId)
-            ->where('user_exercise_completions.created_at', '>=', Carbon::parse($days->first())->startOfDay())
+            ->where('user_exercise_completions.created_at', '>=', Carbon::parse($days->first(), $timezone)->utc())
             ->groupBy('exercises.decision_type', 'day')
             ->get()
             ->groupBy('decision_type');

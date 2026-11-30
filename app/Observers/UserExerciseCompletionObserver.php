@@ -15,7 +15,7 @@ class UserExerciseCompletionObserver implements ShouldHandleEventsAfterCommit
         $this->sync->recorded(
             $pivot->user_id,
             $pivot->exercise_id,
-            $pivot->created_at->toDateString(),
+            $pivot->created_at,
         );
     }
 
@@ -24,7 +24,7 @@ class UserExerciseCompletionObserver implements ShouldHandleEventsAfterCommit
         $this->sync->removed(
             $pivot->user_id,
             $pivot->exercise_id,
-            $pivot->created_at->toDateString(),
+            $pivot->created_at,
         );
     }
 }

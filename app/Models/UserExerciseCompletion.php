@@ -35,7 +35,7 @@ class UserExerciseCompletion extends Pivot
             app(CompletionCacheSyncService::class)->recorded(
                 $user->getKey(),
                 $exercise->getKey(),
-                $completedAt->toDateString(),
+                $completedAt,
                 $exercise->decision_type?->value,
             );
         }
@@ -101,7 +101,7 @@ class UserExerciseCompletion extends Pivot
             $sync->removed(
                 (int) $row->user_id,
                 (int) $row->exercise_id,
-                Carbon::parse($row->created_at)->toDateString(),
+                Carbon::parse($row->created_at),
                 $types->get($row->exercise_id),
             );
         }

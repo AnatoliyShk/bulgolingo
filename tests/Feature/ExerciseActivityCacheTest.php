@@ -6,7 +6,9 @@ use App\Enums\ExerciseType;
 use App\Models\Exercise;
 use App\Models\Lesson;
 use App\Models\User;
+use App\Models\UserExerciseCompletion;
 use App\Services\ExerciseActivityCacheService;
+use App\Services\StatsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Collection;
@@ -71,7 +73,7 @@ class ExerciseActivityCacheTest extends TestCase
 
     private function days(): Collection
     {
-        return collect(range(48, 0))->map(fn ($i) => now()->subDays($i)->toDateString());
+        return collect(range(48, 0))->map(fn ($i) => Carbon::today(config('learning.timezone'))->subDays($i)->toDateString());
     }
 
     /**
@@ -215,5 +217,61 @@ class ExerciseActivityCacheTest extends TestCase
 
         $this->assertNull(app(ExerciseActivityCacheService::class)->get($user->id, $days));
         $this->assertNotNull(app(ExerciseActivityCacheService::class)->get($user->id, $later));
+    }
+
+    /**
+     * The 49 learner days of the chart's window, ending on $lastDay.
+     */
+    private function daysEndingOn(string $lastDay): Collection
+    {
+        return collect(range(48, 0))->map(fn ($i) => Carbon::parse($lastDay)->subDays($i)->toDateString());
+    }
+
+    /**
+     * 22:30 UTC on 28 November is 00:30 on the 29th in Sofia, the learner
+     * time zone, where the streak already counts it. The database fallback
+     * has to end the window on the 29th and put the completion there, not on
+     * the UTC date.
+     */
+    public function test_a_completion_after_learner_midnight_is_counted_on_the_learner_day(): void
+    {
+        config(['learning.timezone' => 'Europe/Sofia']);
+
+        $user = User::factory()->create();
+        $exercise = $this->exercise($this->lesson());
+        $at = Carbon::parse('2026-11-28 22:30:00', 'UTC');
+
+        UserExerciseCompletion::record($user, $exercise, $at);
+
+        app(StatsService::class)->build($user, $at);
+
+        $cached = app(ExerciseActivityCacheService::class)->get($user->id, $this->daysEndingOn('2026-11-29'));
+
+        $this->assertNotNull($cached);
+        $this->assertSame(1, $cached['true_false']->last());
+        $this->assertSame(1, $cached['true_false']->sum());
+    }
+
+    /**
+     * The same moment through the warm-cache path: the increment a completion
+     * makes lands on the learner day, matching what the database fallback
+     * would have counted.
+     */
+    public function test_recording_after_learner_midnight_increments_the_learner_day(): void
+    {
+        config(['learning.timezone' => 'Europe/Sofia']);
+
+        $user = User::factory()->create();
+        $exercise = $this->exercise($this->lesson());
+        $days = $this->daysEndingOn('2026-11-29');
+
+        app(ExerciseActivityCacheService::class)->warm($user->id, $days, $this->zeroCounts($days));
+
+        UserExerciseCompletion::record($user, $exercise, Carbon::parse('2026-11-28 22:30:00', 'UTC'));
+
+        $cached = app(ExerciseActivityCacheService::class)->get($user->id, $days);
+
+        $this->assertSame(1, $cached['true_false']->last());
+        $this->assertSame(0, $cached['true_false']->get(47));
     }
 }

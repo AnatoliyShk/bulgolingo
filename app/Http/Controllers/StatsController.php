@@ -12,6 +12,6 @@ class StatsController extends Controller
 
     public function show(Request $request)
     {
-        return Inertia::render('Stats/Show', $this->statsService->build($request->user()));
+        return Inertia::render('Stats/Show', $this->statsService->build($request->user(), now()));
     }
 }

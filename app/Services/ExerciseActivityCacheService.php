@@ -9,7 +9,11 @@ use Illuminate\Support\Collection;
 
 /**
  * Per-type/day completion counts for the stats page's activity chart, held as
- * one Redis hash per user: field `{day}:{type}`, one key `user:{id}:activity`.
+ * one Redis hash per user: field `{day}:{type}`, one key
+ * `user:{id}:learner_day_activity`. Days are learner days
+ * (CompletionCacheSyncService::learnerDay()); the key was renamed from
+ * `user:{id}:activity` when they stopped being UTC days, so no hash bucketed
+ * the old way is read.
  *
  * A key per cell would be ~200 of them for the 49-day window, which the read
  * path then has to fetch and the cache repository turns into one CacheHit
@@ -49,7 +53,7 @@ class ExerciseActivityCacheService
 
     public static function key(int $userId): string
     {
-        return "user:{$userId}:activity";
+        return "user:{$userId}:learner_day_activity";
     }
 
     public static function field(string $day, string $type): string

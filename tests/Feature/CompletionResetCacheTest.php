@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\UserExerciseCompletion;
 use App\Services\CompletedLessonStatsCacheService;
 use App\Services\ExerciseActivityCacheService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -84,7 +85,7 @@ class CompletionResetCacheTest extends TestCase
 
     private function days(): Collection
     {
-        return collect(range(48, 0))->map(fn ($i) => now()->subDays($i)->toDateString());
+        return collect(range(48, 0))->map(fn ($i) => Carbon::today(config('learning.timezone'))->subDays($i)->toDateString());
     }
 
     /**
