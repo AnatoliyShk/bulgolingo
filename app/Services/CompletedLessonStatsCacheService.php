@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\CacheFallback;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Repository;
 
@@ -13,7 +14,10 @@ class CompletedLessonStatsCacheService
 
     private const SHAPE = ['completed_lessons', 'total_exercises', 'completed_paths'];
 
-    public function __construct(private readonly Repository $store) {}
+    public function __construct(
+        private readonly Repository $store,
+        private readonly CacheFallback $fallback,
+    ) {}
 
     public static function key(int $userId): string
     {
@@ -23,13 +27,14 @@ class CompletedLessonStatsCacheService
     /**
      * Entries written before a key was added to the aggregate are reported as a
      * miss, so the next read recomputes the full shape instead of tripping over
-     * a missing key.
+     * a missing key. An unreachable store is a miss too (CacheFallback), so
+     * the page computes the stats from the database.
      *
      * @return array{completed_lessons: int, total_exercises: int, completed_paths: int}|null
      */
     public function get(int $userId): ?array
     {
-        $stats = $this->store->get(static::key($userId));
+        $stats = $this->fallback->attempt(fn () => $this->store->get(static::key($userId)));
 
         if (! is_array($stats)) {
             return null;
@@ -49,7 +54,7 @@ class CompletedLessonStatsCacheService
      */
     public function warm(int $userId, array $stats): void
     {
-        $this->store->put(static::key($userId), $stats, self::TTL_SECONDS);
+        $this->fallback->attempt(fn () => $this->store->put(static::key($userId), $stats, self::TTL_SECONDS));
     }
 
     /**
@@ -59,6 +64,6 @@ class CompletedLessonStatsCacheService
      */
     public function forget(int $userId): void
     {
-        $this->store->forget(static::key($userId));
+        $this->fallback->attempt(fn () => $this->store->forget(static::key($userId)));
     }
 }

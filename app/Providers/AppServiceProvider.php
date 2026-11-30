@@ -10,6 +10,7 @@ use App\Services\CompletedLessonStatsCacheService;
 use App\Services\ExerciseActivityCacheService;
 use App\Services\SiteSettingsService;
 use App\Services\SlowRequestCacheService;
+use App\Services\TopUsersCacheService;
 use App\Services\VitalsCacheService;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         CompletedLessonStatsCacheService::class,
         ExerciseActivityCacheService::class,
         SlowRequestCacheService::class,
+        TopUsersCacheService::class,
         VitalsCacheService::class,
     ];
 

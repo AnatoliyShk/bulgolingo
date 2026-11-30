@@ -20,6 +20,7 @@ class StatsService
         private readonly ProgressService $progressService,
         private readonly CompletedLessonStatsCacheService $lessonStatsCache,
         private readonly ExerciseActivityCacheService $activityCache,
+        private readonly TopUsersCacheService $topUsersCache,
     ) {}
 
     /**
@@ -51,20 +52,33 @@ class StatsService
      * round trip, which is what makes it affordable to do per render for a list
      * this short.
      *
+     * The rows come from TopUsersCacheService, so the users table is sorted
+     * once every 30 minutes rather than on every view (or on every view while
+     * Redis is unreachable). The avatar URL is signed here, after the cache,
+     * because it expires in an hour, and isCurrentUser belongs to this viewer
+     * alone.
+     *
      * @return array<int, array{id: int, name: string, experience: int, avatarUrl: string|null, isCurrentUser: bool}>
      */
     private function topUsersByExperience(User $user): array
     {
-        $excludedTypeIds = Type::query()
-            ->whereIn('name', [UserType::Playwright->value, UserType::Filler->value])
-            ->pluck('id');
+        $rows = $this->topUsersCache->remember(function () {
+            $excludedTypeIds = Type::query()
+                ->whereIn('name', [UserType::Playwright->value, UserType::Filler->value])
+                ->pluck('id');
 
-        return User::query()
-            ->whereNotIn('type_id', $excludedTypeIds)
-            ->orderByDesc('experience')
-            ->orderBy('id')
-            ->limit(5)
-            ->get(['id', 'name', 'experience', 'avatar_path'])
+            return User::query()
+                ->whereNotIn('type_id', $excludedTypeIds)
+                ->orderByDesc('experience')
+                ->orderBy('id')
+                ->limit(5)
+                ->toBase()
+                ->get(['id', 'name', 'experience', 'avatar_path'])
+                ->map(fn (object $row) => (array) $row)
+                ->all();
+        });
+
+        return User::hydrate($rows)
             ->map(fn (User $topUser) => [
                 'id' => $topUser->id,
                 'name' => $topUser->name,

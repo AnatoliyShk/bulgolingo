@@ -364,6 +364,31 @@ class StatsTest extends TestCase
             );
     }
 
+    /**
+     * The first view caches the leaderboard rows, so an XP change after it
+     * does not reorder the board until the entry expires, while the
+     * per-viewer flag is still worked out for whoever is looking.
+     */
+    public function test_top_users_are_cached_but_flagged_per_viewer(): void
+    {
+        $leader = User::factory()->create(['name' => 'Leader', 'experience' => 300]);
+        $runnerUp = User::factory()->create(['name' => 'Runner-up', 'experience' => 200]);
+
+        $this->actingAs($leader)->get(route('stats.show'))->assertOk();
+
+        $runnerUp->forceFill(['experience' => 999])->save();
+
+        $this->actingAs($runnerUp)
+            ->get(route('stats.show'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('topUsers.0.name', 'Leader')
+                ->where('topUsers.0.isCurrentUser', false)
+                ->where('topUsers.1.name', 'Runner-up')
+                ->where('topUsers.1.isCurrentUser', true)
+            );
+    }
+
     public function test_guest_cannot_view_stats(): void
     {
         $response = $this->get(route('stats.show'));

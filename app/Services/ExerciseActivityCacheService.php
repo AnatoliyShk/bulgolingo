@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ExerciseType;
+use App\Support\CacheFallback;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Collection;
@@ -49,6 +50,7 @@ class ExerciseActivityCacheService
     public function __construct(
         private readonly Repository $store,
         private readonly CacheHitRateCacheService $hitRate,
+        private readonly CacheFallback $fallback,
     ) {}
 
     public static function key(int $userId): string
@@ -63,7 +65,8 @@ class ExerciseActivityCacheService
 
     /**
      * Per-type/day completion counts for the given user and days, or null if
-     * the window isn't fully cached (so callers can fall back to the DB).
+     * the window isn't fully cached (so callers can fall back to the DB). An
+     * unreachable store reads as not cached (CacheFallback).
      *
      * @return Collection<string, Collection<int, int>>|null keyed by ExerciseType value, one count per day (same order as $days)
      */
@@ -74,7 +77,10 @@ class ExerciseActivityCacheService
         $fields = collect($types)->crossJoin($days)
             ->map(fn ($pair) => static::field($pair[1], $pair[0]->value));
 
-        $cached = array_values((array) $this->connection()->hmget($this->prefixed($userId), $fields->all()));
+        $cached = array_values((array) $this->fallback->attempt(
+            fn () => $this->connection()->hmget($this->prefixed($userId), $fields->all()),
+            [],
+        ));
 
         if (count($cached) !== $fields->count() || in_array(false, $cached, true) || in_array(null, $cached, true)) {
             $this->hitRate->recordMiss();
@@ -95,7 +101,8 @@ class ExerciseActivityCacheService
      * Replaces the whole hash rather than merging into it, so days that have
      * fallen out of the window leave with it instead of accumulating; the TTL
      * is set in the same transaction, which is also what makes a half-written
-     * window invisible to a concurrent read.
+     * window invisible to a concurrent read. Skipped while the store is
+     * unreachable (CacheFallback).
      *
      * @param  Collection<string, Collection<string, int>>  $countsByTypeAndDay  keyed by ExerciseType value, then by day
      */
@@ -113,11 +120,11 @@ class ExerciseActivityCacheService
 
         $key = $this->prefixed($userId);
 
-        $this->connection()->transaction(function ($tx) use ($key, $values) {
+        $this->fallback->attempt(fn () => $this->connection()->transaction(function ($tx) use ($key, $values) {
             $tx->del($key);
             $tx->hmset($key, $values);
             $tx->expire($key, self::TTL_DAYS * 86400);
-        });
+        }));
     }
 
     public function increment(int $userId, string $day, string $type): void
@@ -134,10 +141,12 @@ class ExerciseActivityCacheService
      * A user with no cached window is left alone: warming from a single
      * completion would publish a hash that reads as a full, mostly-zero
      * window, and the next stats view would trust it over the database.
+     * Skipped while the store is unreachable (CacheFallback), so a completion
+     * never fails on its cache bookkeeping.
      */
     private function adjust(int $userId, string $day, string $type, int $by): void
     {
-        $this->connection()->eval(static::ADJUST_SCRIPT, 1, $this->prefixed($userId), static::field($day, $type), $by);
+        $this->fallback->attempt(fn () => $this->connection()->eval(static::ADJUST_SCRIPT, 1, $this->prefixed($userId), static::field($day, $type), $by));
     }
 
     private function connection()
