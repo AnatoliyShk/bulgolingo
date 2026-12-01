@@ -23,25 +23,35 @@ yarn build  # Production build
 ```
 
 ### Testing
-Run the suite against the **local Sail Postgres container**. `phpunit.xml` sets
-`DB_DATABASE=testing` but never `DB_CONNECTION`, so a bare `composer test` or
-`php artisan test` resolves to whatever `.env` points at — currently the hosted
-production database, not a test one. Always pass the overrides:
+Run the suite in the Sail container, against its **local Postgres**.
+`phpunit.xml` pins `DB_CONNECTION=pgsql`, `DB_HOST=pgsql` and
+`DB_DATABASE=testing` (plus the sync queue, array cache and session, and
+Telescope off), because `.env` points at the hosted production database. A
+variable already set in the environment still wins over `phpunit.xml`, so never
+export `DB_HOST` or `DB_CONNECTION` towards production before running tests.
 
 ```bash
-docker compose exec -u sail \
-  -e DB_CONNECTION=pgsql -e DB_HOST=pgsql -e DB_DATABASE=testing \
-  -e QUEUE_CONNECTION=sync -e CACHE_STORE=array -e SESSION_DRIVER=array -e TELESCOPE_ENABLED=false \
-  laravel.test ./vendor/bin/phpunit --no-coverage
+docker compose exec -u sail laravel.test ./vendor/bin/phpunit --no-coverage
 
-# same prefix, narrowed to one file or one test:
+# narrowed to one file or one test:
 #   laravel.test ./vendor/bin/phpunit tests/Feature/Foo.php
 #   laravel.test ./vendor/bin/phpunit --filter=TestName
 ```
 
+`pgsql` only resolves inside the Compose network, so a DB test run from the host
+fails to connect rather than reaching another database.
+
+Redis is pinned the same way: the `redis` container, databases 14 (default) and
+15 (cache), which only the tests use. `Tests\TestCase::setUp()` empties database
+14 before every test, so rate-limit counters from one run cannot 429 the next.
+That also builds the Redis manager, which copies its config once: a test that
+changes `database.redis.*` must `forgetInstance('redis')` and
+`Redis::clearResolvedInstance('redis')` for the change to apply
+(see `StatsRedisOutageTest`).
+
 The local Postgres volume was initialised from `.env`'s `DB_USERNAME` /
 `DB_PASSWORD` (role `laravel`), so the container's own env already
-authenticates and only the host, connection and database need overriding. Its
+authenticates and only the host, connection and database need pinning. Its
 `testing` database is created by Sail's init script. Inspect it with
 `docker compose exec pgsql psql -U laravel -d testing`. If the volume is ever
 recreated with other credentials, pass `-e DB_USERNAME=… -e DB_PASSWORD=…` too.

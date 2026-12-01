@@ -19,7 +19,9 @@ class StatsRedisOutageTest extends TestCase
 
     /**
      * Points the cache's Redis connection at a port nothing listens on, with
-     * no retries, so every cache call fails the way it does in an outage.
+     * no retries, so every cache call fails the way it does in an outage. The
+     * Redis manager copies its config when it is built, which TestCase::setUp()
+     * has already done, so it is dropped and rebuilt rather than purged.
      */
     private function takeRedisDown(): void
     {
@@ -29,7 +31,8 @@ class StatsRedisOutageTest extends TestCase
             'database.redis.cache.max_retries' => 0,
         ]);
 
-        Redis::purge('cache');
+        $this->app->forgetInstance('redis');
+        Redis::clearResolvedInstance('redis');
         Cache::forgetDriver('redis');
     }
 
