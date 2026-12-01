@@ -6,17 +6,31 @@ use App\Enums\LanguageCode;
 use App\Models\Exercise;
 use App\Services\SiteSettingsService;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Str;
 
-class GenerateExerciseEmbedding implements ShouldQueue
+/**
+ * One job per exercise at a time: the hourly command queues every exercise
+ * still without an embedding, so without the lock a backlog that outlasts an
+ * hour would be queued again and each exercise paid for twice. The lock lapses
+ * after an hour, so a job lost with its worker cannot hold it forever.
+ */
+class GenerateExerciseEmbedding implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $uniqueFor = 3600;
+
     public function __construct(public Exercise $exercise) {}
+
+    public function uniqueId(): string
+    {
+        return (string) $this->exercise->getKey();
+    }
 
     /**
      * Embeds the exercise's clause text through the Laravel AI SDK and stores

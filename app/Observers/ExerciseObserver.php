@@ -23,6 +23,11 @@ class ExerciseObserver
      * the edit (ExerciseDefinition::clauseAfterEdit(); a word-pair exercise
      * deals its board again there) before the clause is validated, and the
      * exercise's columns are set from the validated clause.
+     *
+     * An edit of the content or the type drops the embedding in the same
+     * write, since it was made from the old text: the exercise leaves semantic
+     * search instead of being matched on what it no longer says, until the
+     * scheduled app:generate-exercise-embeddings-command embeds it again.
      */
     public function saving(Exercise $exercise): void
     {
@@ -38,6 +43,10 @@ class ExerciseObserver
         }
 
         if ($exercise->exists) {
+            if ($exercise->hasPendingClause() || $exercise->isDirty('decision_type')) {
+                $exercise->embedding = null;
+            }
+
             $this->applyEditHook($exercise);
         }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\CreateReviewLogPartitions;
+use App\Console\Commands\GenerateExerciseEmbeddingsCommand;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,10 @@ Schedule::call(function () {
 // review_logs has no DEFAULT partition, so each month's partition must exist
 // before its first log; daily keeps three months ahead even if runs are missed.
 Schedule::command(CreateReviewLogPartitions::class)->daily()->onOneServer();
+
+// New exercises, and edited ones (ExerciseObserver drops a stale embedding),
+// have no embedding until this queues one, so they reach search within the hour.
+Schedule::command(GenerateExerciseEmbeddingsCommand::class)->hourly()->onOneServer();
 
 // Prints the ids of the E2eSeeder fixtures as KEY=value lines, so CI can
 // append them to $GITHUB_ENV for the Playwright specs to read.
