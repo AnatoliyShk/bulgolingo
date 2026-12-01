@@ -17,7 +17,7 @@
         @inertiaHead
     </head>
     <script>
-        (function(){var t=localStorage.getItem('theme')||'dark';document.documentElement.classList.add(t);})();
+        (function(){var t=localStorage.getItem('theme')||'dark';document.documentElement.classList.add(t);document.cookie='theme='+t+';path=/;max-age=31536000;samesite=lax';})();
     </script>
     <body class="font-sans antialiased">
         @inertia

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import ExerciseFeedback from '@/Components/ExerciseFeedback.vue'
 import NextExerciseButton from '@/Components/NextExerciseButton.vue'
 
@@ -15,7 +15,13 @@ const props = defineProps({
 
 const emit = defineEmits(['complete'])
 
-const shuffle = arr => [...arr].sort(() => Math.random() - 0.5)
+let mounted = false
+
+const shuffled = arr => [...arr].sort(() => Math.random() - 0.5)
+
+// Keeps the stored order until mounted, so the server-rendered board is the
+// one the browser hydrates; the onMounted below then shuffles it.
+const shuffle = arr => mounted ? shuffled(arr) : arr
 
 // Lays out one column in the order an admin arranged with Shuffle, falling
 // back to a fresh random order when the clause carries none or the stored one
@@ -40,6 +46,11 @@ function buildItems(clause) {
 }
 
 const items = ref(buildItems(props.clause))
+
+onMounted(() => {
+    mounted = true
+    items.value = buildItems(props.clause)
+})
 
 const state = reactive({
     selectedLeft:  null,   // original pair idx selected on the left

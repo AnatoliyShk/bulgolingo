@@ -12,6 +12,7 @@ use App\Services\SiteSettingsService;
 use App\Services\SlowRequestCacheService;
 use App\Services\TopUsersCacheService;
 use App\Services\VitalsCacheService;
+use App\Ssr\PageSsrGateway;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Inertia\Ssr\Gateway;
 use Laravel\Mcp\Client;
 use Laravel\Mcp\Facades\Mcp;
 use Laravel\Passport\Passport;
@@ -53,6 +55,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->when(self::REDIS_CACHE_SERVICES)
             ->needs(Repository::class)
             ->give(fn () => Cache::store('redis'));
+
+        $this->app->bind(Gateway::class, PageSsrGateway::class);
     }
 
     /**

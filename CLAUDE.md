@@ -22,6 +22,14 @@ yarn dev    # Vite HMR dev server
 yarn build  # Production build
 ```
 
+### SSR
+`yarn build` also builds the SSR bundle (`resources/js/ssr.js` into
+`bootstrap/ssr/`); serve it with `php artisan inertia:start-ssr` (port 13714)
+beside the app. Only the pages in `App\Ssr\PageSsrGateway::PAGES` are
+server-rendered; a page joins once its components leave `window`/`document`
+and anything random (shuffles) to `onMounted`. `useTheme` renders the theme
+from the `theme` cookie on the server. Tests run with `INERTIA_SSR_ENABLED=false`.
+
 ### Testing
 Run the suite in the Sail container, against its **local Postgres**.
 `phpunit.xml` pins `DB_CONNECTION=pgsql`, `DB_HOST=pgsql` and

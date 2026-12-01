@@ -2,23 +2,11 @@ import '../css/app.css';
 
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { createApp, h } from 'vue';
+import { createSSRApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';
 
-import { library } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import {
-    faArrowRight,
-    faEye,
-    faEyeSlash,
-    faListCheck,
-    faCheckDouble,
-    faPenToSquare,
-    faImage,
-    faMagnifyingGlass,
-} from '@fortawesome/free-solid-svg-icons';
-
-library.add(faArrowRight, faEye, faEyeSlash, faListCheck, faCheckDouble, faPenToSquare, faImage, faMagnifyingGlass);
+import './icons';
 
 const appName = 'BalkanBuddy';
 
@@ -30,7 +18,7 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.vue'),
         ),
     setup({ el, App, props, plugin }) {
-        return createApp({ render: () => h(App, props) })
+        return createSSRApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
             .component('font-awesome-icon', FontAwesomeIcon)
