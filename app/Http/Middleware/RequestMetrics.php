@@ -32,6 +32,9 @@ class RequestMetrics
      * on accumulates across requests until the worker's memory is exhausted.
      * It is released before the early return as well, so the excluded paths do
      * not leak what handle() turned on for them.
+     *
+     * The duration runs from the request's own REQUEST_TIME_FLOAT rather than
+     * LARAVEL_START, which an Octane worker defines once at boot.
      */
     public function terminate(Request $request, Response $response): void
     {
@@ -46,8 +49,7 @@ class RequestMetrics
 
         $area = $this->area($request);
 
-        $start = defined('LARAVEL_START') ? LARAVEL_START : microtime(true);
-        $duration = microtime(true) - $start;
+        $duration = microtime(true) - (float) $request->server('REQUEST_TIME_FLOAT', microtime(true));
 
         try {
             $histogram = $this->registry->getOrRegisterHistogram(
