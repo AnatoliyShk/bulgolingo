@@ -23,8 +23,9 @@ yarn build  # Production build
 ```
 
 ### SSR
-`yarn build` also builds the SSR bundle (`resources/js/ssr.js` into
-`bootstrap/ssr/`); serve it with `php artisan inertia:start-ssr` (port 13714)
+`yarn build:ssr` builds the browser bundle and the SSR bundle
+(`resources/js/ssr.js` into `bootstrap/ssr/`); Laravel Cloud runs it when
+Inertia SSR is on. Serve it with `php artisan inertia:start-ssr` (port 13714)
 beside the app. Only the pages in `App\Ssr\PageSsrGateway::PAGES` are
 server-rendered; a page joins once its components leave `window`/`document`
 and anything random (shuffles) to `onMounted`. `useTheme` renders the theme
