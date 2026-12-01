@@ -96,21 +96,6 @@ class ExerciseDefinitionTest extends TestCase
         );
     }
 
-    public function test_only_fill_in_the_blank_practises_its_answer_word(): void
-    {
-        $clause = ['sentence' => 'Това е ___.', 'options' => ['котка', 'куче'], 'correct_option' => 1];
-
-        foreach (ExerciseType::cases() as $type) {
-            $class = $type->modelClass();
-
-            $this->assertSame(
-                $type === ExerciseType::FILL_IN_THE_BLANK ? ['куче'] : [],
-                (new $class(['clause' => $clause]))->answerWords(),
-                $type->value
-            );
-        }
-    }
-
     public function test_only_image_matching_requires_an_image(): void
     {
         $required = collect(ExerciseType::cases())->filter(fn (ExerciseType $type) => $type->definition()->requiresImage());

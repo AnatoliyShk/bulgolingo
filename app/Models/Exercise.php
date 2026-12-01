@@ -342,20 +342,6 @@ class Exercise extends Model
     }
 
     /**
-     * The normalized words a correct answer practises, as the exercise's type
-     * picks them out (ExerciseDefinition::answerWords()).
-     *
-     * @return array<int, string>
-     */
-    public function getExerciseWords(): array
-    {
-        return array_map(
-            fn (string $word) => self::normalizeWord($word),
-            $this->asTyped()?->answerWords() ?? []
-        );
-    }
-
-    /**
      * Lowercases, trims and strips dots so one word never becomes two lexema rows.
      */
     private static function normalizeWord(string $word): string

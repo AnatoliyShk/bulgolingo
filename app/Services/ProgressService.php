@@ -143,8 +143,7 @@ class ProgressService
      * is still practice; XP is awarded on the first completion only, as the
      * stats caches are, and only once per exercise ever (ExperienceCountUpdate),
      * so neither replaying an exercise nor restarting its lesson can climb the
-     * leaderboard. Grading already covers reps_total, so LexemaCountUpdate is
-     * not dispatched. $at is when the answer was given, read once by the caller.
+     * leaderboard. $at is when the answer was given, read once by the caller.
      */
     public function completeExercise(User $user, Exercise $exercise, CarbonInterface $at): void
     {

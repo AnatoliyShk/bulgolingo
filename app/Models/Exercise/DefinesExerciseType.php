@@ -10,7 +10,7 @@ use App\Support\ClauseField;
 /**
  * The part of ExerciseDefinition most exercise types share: the blank clause
  * and rules read from the type's clauseFields(), and no messages, normalizing,
- * edit hook, answer words, image or child rows of their own, plus the clause
+ * edit hook, image or child rows of their own, plus the clause
  * readers and the storage helpers the types build on. A type model uses it and
  * overrides only what makes it different; label(), clauseFields(),
  * storedClause() and embeddingFields() it always defines itself.
@@ -48,11 +48,6 @@ trait DefinesExerciseType
     public function clauseAfterEdit(): array
     {
         return $this->clause ?? [];
-    }
-
-    public function answerWords(): array
-    {
-        return [];
     }
 
     public function clauseColumns(array $clause): array

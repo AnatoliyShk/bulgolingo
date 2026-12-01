@@ -80,7 +80,6 @@ class ExerciseTypeModelsTest extends TestCase
 
         $this->assertSame(0, $exercise->clause['correct_option']);
         $this->assertInstanceOf(FillInTheBlankExercise::class, Exercise::find($exercise->id));
-        $this->assertSame(['котка'], Exercise::find($exercise->id)->getExerciseWords());
     }
 
     public function test_a_word_pair_edit_through_its_model_deals_a_new_board(): void

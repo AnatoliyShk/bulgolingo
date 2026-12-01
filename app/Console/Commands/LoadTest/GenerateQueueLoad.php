@@ -4,10 +4,8 @@ namespace App\Console\Commands\LoadTest;
 
 use App\Enums\UserType;
 use App\Jobs\ExperienceCountUpdate;
-use App\Jobs\LexemaCountUpdate;
-use App\Models\Exercise;
+use App\Jobs\LexemaReviewGrade;
 use App\Models\Type;
-use App\Models\User;
 use App\Support\LoadTest\RunManifest;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -56,10 +54,7 @@ class GenerateQueueLoad extends Command
         $bar = $this->output->createProgressBar($count);
 
         for ($i = 0; $i < $count; $i++) {
-            $user = $this->stub(User::class, $users[$i % count($users)]);
-            $exercise = $this->stub(Exercise::class, $exercises[$i % count($exercises)]);
-
-            $this->dispatchFor($user, $exercise, $connection);
+            $this->dispatchFor($users[$i % count($users)], $exercises[$i % count($exercises)], $connection);
 
             if ($i % 250 === 0) {
                 $bar->setProgress($i);
@@ -77,37 +72,24 @@ class GenerateQueueLoad extends Command
     }
 
     /**
-     * Pushes the same jobs ProgressService::completeExercise() does. Worth knowing when
-     * reading the throughput number: LexemaCountUpdate still carries models, so
-     * SerializesModels re-selects its User and its Exercise — once as the
-     * RabbitMQ driver unserializes the payload to publish it, once more when
-     * the worker picks it up. A run of n such jobs therefore costs 4n point
-     * lookups on top of the work itself, which is a property of the job rather
-     * than of the queue driver. ExperienceCountUpdate takes ids and pays none
-     * of it.
+     * Pushes the same jobs ProgressService::completeExercise() does: the XP
+     * award and the lexema grading. Both carry ids rather than models, so
+     * dispatching costs no lookups and the throughput number is the workers'
+     * own. The grading job reads its user and exercise on the worker, as it
+     * does in production.
      */
-    private function dispatchFor(User $user, Exercise $exercise, string $connection): void
+    private function dispatchFor(int $userId, int $exerciseId, string $connection): void
     {
         $queue = $this->option('queue');
         $job = $this->option('job');
 
         if ($job === 'both' || $job === 'experience') {
-            ExperienceCountUpdate::dispatch($user->id, $exercise->id, now())->onConnection($connection)->onQueue($queue);
+            ExperienceCountUpdate::dispatch($userId, $exerciseId, now())->onConnection($connection)->onQueue($queue);
         }
 
         if ($job === 'both' || $job === 'lexema') {
-            LexemaCountUpdate::dispatch($user, $exercise, now())->onConnection($connection)->onQueue($queue);
+            LexemaReviewGrade::dispatch($userId, $exerciseId)->onConnection($connection)->onQueue($queue);
         }
-    }
-
-    /**
-     * Builds a model that serialises like a loaded one without querying for it.
-     * SerializesModels stores only the key and connection, so a run of 100k
-     * dispatches does not need 100k selects to produce its payloads.
-     */
-    private function stub(string $class, int $id): mixed
-    {
-        return (new $class)->newFromBuilder(['id' => $id]);
     }
 
     /**
@@ -125,7 +107,7 @@ class GenerateQueueLoad extends Command
 
     /**
      * Prefers the generated exercises, because those are the ones carrying
-     * lexemas, and LexemaCountUpdate does nothing measurable without them.
+     * lexemas, and LexemaReviewGrade grades nothing without them.
      *
      * @return array<int, int>
      */

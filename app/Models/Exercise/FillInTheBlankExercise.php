@@ -68,15 +68,4 @@ final class FillInTheBlankExercise extends Exercise implements ExerciseDefinitio
             'Answer' => $this->chosenOption(),
         ];
     }
-
-    /**
-     * The word that fills the gap. An out-of-range answer falls back to the
-     * first option, as the lexema counts always have.
-     */
-    public function answerWords(): array
-    {
-        $word = ($this->clause['options'] ?? [])[$this->clause['correct_option'] ?? 0] ?? null;
-
-        return is_string($word) && $word ? [$word] : [];
-    }
 }

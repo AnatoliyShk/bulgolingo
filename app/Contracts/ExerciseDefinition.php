@@ -107,11 +107,4 @@ interface ExerciseDefinition
      * @return array<string, string|null>
      */
     public function embeddingFields(): array;
-
-    /**
-     * The words a correct answer practises, as stored, for the lexema counts.
-     *
-     * @return array<int, string>
-     */
-    public function answerWords(): array;
 }
