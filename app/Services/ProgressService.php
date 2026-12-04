@@ -151,7 +151,7 @@ class ProgressService
             ExperienceCountUpdate::dispatch($user->id, $exercise->id, $at)->onQueue('learning_path');
         }
 
-        LexemaReviewGrade::dispatch($user->id, $exercise->id)->onQueue('learning_path');
+        LexemaReviewGrade::dispatch($user->id, $exercise->id, $at)->onQueue('learning_path');
 
         $this->recordPractice($user, $at);
     }

@@ -86,13 +86,19 @@ class ExerciseController extends Controller
     }
 
     /**
-     * Deletes the exercise with its images, files included.
+     * Deletes the exercise with its images, files included. Every image
+     * deletion is authorized through `ImagesPolicy` before anything changes,
+     * and the images go only after the exercise row is gone, so a refusal or
+     * a failed delete leaves the exercise with all of its images.
      */
     public function destroy(Exercise $exercise)
     {
-        $this->deleteImages($exercise);
+        $images = $exercise->images;
+        $images->each(fn (Images $image) => Gate::authorize('delete', $image));
 
         $exercise->delete();
+
+        $images->each->deleteWithFile();
 
         return redirect()->back()->with('success', 'Exercise deleted.');
     }
@@ -148,17 +154,5 @@ class ExerciseController extends Controller
         $replaced->each->deleteWithFile();
 
         return $exercise;
-    }
-
-    /**
-     * Deletes every image of the exercise, file and row. Each deletion is
-     * authorized through `ImagesPolicy` before the first image goes, so a
-     * refusal cannot leave the exercise with only some of its images.
-     */
-    private function deleteImages(Exercise $exercise): void
-    {
-        $exercise->images->each(fn (Images $image) => Gate::authorize('delete', $image));
-
-        $exercise->images->each->deleteWithFile();
     }
 }

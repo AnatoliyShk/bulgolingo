@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ExerciseType;
+use App\Enums\LearningPathType;
 use App\Models\Exercise;
 use App\Models\LearningPath;
 use App\Models\Lesson;
@@ -97,5 +98,33 @@ class LessonCompleteTest extends TestCase
         $response = $this->get(route('lesson.complete', ['lesson' => $lesson->id]));
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_a_lesson_only_in_a_hidden_path_is_not_found(): void
+    {
+        $user = User::factory()->create();
+        $path = LearningPath::create(['name' => 'Premium', 'language' => 'bg', 'type' => LearningPathType::Premium]);
+        $lesson = $this->lessonWithExercise();
+        $path->lessons()->attach($lesson->id);
+
+        $this->actingAs($user)->get(route('lesson.complete', ['lesson' => $lesson->id]))->assertNotFound();
+        $this->actingAs($user)->post(route('lesson.restart', $lesson))->assertNotFound();
+    }
+
+    public function test_a_hidden_learning_path_is_treated_as_none_given(): void
+    {
+        $user = User::factory()->create();
+        $hidden = LearningPath::create(['name' => 'Premium', 'language' => 'bg', 'type' => LearningPathType::Premium]);
+        $lesson = $this->lessonWithExercise();
+        $hidden->lessons()->attach([$lesson->id, $this->lessonWithExercise()->id]);
+        LearningPath::create(['name' => 'Basics', 'language' => 'bg'])->lessons()->attach($lesson->id);
+
+        $response = $this->actingAs($user)
+            ->get(route('lesson.complete', ['lesson' => $lesson->id, 'learningPath' => $hidden->id]));
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('nextExerciseId', null)
+            ->where('learningPathId', null)
+        );
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\ExerciseType;
 use App\Models\Exercise;
+use App\Models\Exercise\ImageMatchingExercise;
 use App\Models\Exercise\MultipleChoiceExercise;
 use App\Models\Images;
 use App\Models\Language;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class ExerciseTest extends TestCase
@@ -372,6 +374,37 @@ class ExerciseTest extends TestCase
         $this->assertModelMissing($image);
         $this->assertModelMissing($exercise);
         $this->assertDatabaseMissing('exercise_image', ['image_id' => $image->id]);
+    }
+
+    // A delete that fails after the images were authorized must leave the
+    // exercise playable, so its image file and row are still there.
+    public function test_a_failed_exercise_delete_keeps_its_image(): void
+    {
+        Storage::fake(Images::DISK);
+
+        $exercise = $this->exerciseFor($this->lesson(), [
+            'name' => 'Match the picture',
+            'decision_type' => ExerciseType::IMAGE_MATCHING->value,
+            'clause' => [
+                'options' => ['Куче', 'Котка', 'Птица'],
+                'correct_option' => 0,
+                'explanation' => 'Куче means dog.',
+            ],
+        ]);
+
+        $path = UploadedFile::fake()->image('dog.jpg')->store('exercise-images', Images::DISK);
+        $image = Images::create(['filepath' => $path]);
+        $exercise->images()->attach($image);
+
+        ImageMatchingExercise::deleting(fn () => throw new RuntimeException('Database went away.'));
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->delete(route('admin.exercises.destroy', $exercise))
+            ->assertServerError();
+
+        Storage::disk(Images::DISK)->assertExists($path);
+        $this->assertModelExists($image);
+        $this->assertModelExists($exercise);
     }
 
     public function test_image_matching_answer_survives_a_multipart_edit(): void

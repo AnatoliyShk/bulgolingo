@@ -88,7 +88,7 @@ class GenerateQueueLoad extends Command
         }
 
         if ($job === 'both' || $job === 'lexema') {
-            LexemaReviewGrade::dispatch($userId, $exerciseId)->onConnection($connection)->onQueue($queue);
+            LexemaReviewGrade::dispatch($userId, $exerciseId, now())->onConnection($connection)->onQueue($queue);
         }
     }
 

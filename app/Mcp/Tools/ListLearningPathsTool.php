@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Enums\LanguageLevel;
 use App\Enums\LearningPathType;
+use App\Models\Language;
 use App\Models\LearningPath;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -18,7 +19,9 @@ class ListLearningPathsTool extends Tool
     /**
      * Every argument is optional and narrows the result independently, so the
      * caller can combine them freely; omitting all of them lists every path
-     * up to the limit.
+     * up to the limit. A language is matched against the languages table by
+     * code or name, ignoring case, so "bg", "BG" and "Bulgarian" all find the
+     * same paths.
      */
     public function handle(Request $request): Response
     {
@@ -33,7 +36,11 @@ class ListLearningPathsTool extends Tool
             ->visibleTo($request->user())
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($filters['level'] ?? null, fn ($query, $level) => $query->where('level', $level))
-            ->when($filters['language'] ?? null, fn ($query, $language) => $query->where('language', $language))
+            ->when($filters['language'] ?? null, fn ($query, $language) => $query->whereIn('language_id', Language::query()
+                ->whereRaw('lower(code) = ?', [mb_strtolower($language)])
+                ->orWhereRaw('lower(name) = ?', [mb_strtolower($language)])
+                ->select('id')
+            ))
             ->limit($filters['limit'] ?? 20)
             ->get(['uuid', 'name', 'language', 'type', 'level'])
             ->map(fn (LearningPath $path) => [
@@ -62,7 +69,7 @@ class ListLearningPathsTool extends Tool
                 ->enum(LanguageLevel::class)
                 ->description('Only include paths at this CEFR level. Omit to include every level.'),
             'language' => $schema->string()
-                ->description('Only include paths teaching this language, e.g. "Bulgarian". Omit to include every language.'),
+                ->description('Only include paths teaching this language, by code or name, e.g. "bg" or "Bulgarian". Omit to include every language.'),
             'limit' => $schema->integer()
                 ->description('Maximum number of paths to return. Defaults to 20.'),
         ];

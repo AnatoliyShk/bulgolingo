@@ -17,9 +17,11 @@ class ExperienceAwardTest extends TestCase
 
     // Restarting a lesson deletes its completions, so the next answer is a
     // "first" completion again; the XP for that exercise must still be paid once.
+    // The time is pinned inside the current month, as the lexema grading writes
+    // a review log there and review_logs only has partitions from this month on.
     public function test_restarting_a_lesson_does_not_award_its_experience_again(): void
     {
-        $at = Carbon::parse('2026-11-15 10:00:00');
+        $at = Carbon::now()->startOfMonth()->setTime(10, 0);
         $progress = app(ProgressService::class);
         $user = User::factory()->create(['experience' => 0]);
         $lesson = Lesson::create(['name' => 'Greetings', 'description' => 'Basic greetings']);

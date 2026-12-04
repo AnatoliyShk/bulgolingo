@@ -43,7 +43,7 @@ class CompleteExerciseGradesLexemasTest extends TestCase
 
     private function grade(User $user, Exercise $exercise): void
     {
-        (new LexemaReviewGrade($user->id, $exercise->id))->handle(app(GradeLexemeReviewService::class));
+        (new LexemaReviewGrade($user->id, $exercise->id, now()))->handle(app(GradeLexemeReviewService::class));
     }
 
     /**
@@ -146,8 +146,22 @@ class CompleteExerciseGradesLexemasTest extends TestCase
 
         $user->delete();
 
-        (new LexemaReviewGrade($userId, $exercise->id))->handle(app(GradeLexemeReviewService::class));
+        (new LexemaReviewGrade($userId, $exercise->id, now()))->handle(app(GradeLexemeReviewService::class));
 
         $this->assertSame(0, ReviewLog::query()->count());
+    }
+
+    // A job picked up long after the answer still stamps the review, and
+    // schedules the word, from when the answer was given.
+    public function test_grading_uses_the_time_the_exercise_was_completed(): void
+    {
+        $user = User::factory()->create();
+        $exercise = $this->fillInBlankExercise(['Куче']);
+        $at = now()->subHours(2)->startOfSecond();
+
+        (new LexemaReviewGrade($user->id, $exercise->id, $at))->handle(app(GradeLexemeReviewService::class));
+
+        $this->assertTrue(ReviewLog::query()->sole()->reviewed_at->equalTo($at));
+        $this->assertTrue(UserLexema::query()->sole()->last_reviewed_at->equalTo($at));
     }
 }

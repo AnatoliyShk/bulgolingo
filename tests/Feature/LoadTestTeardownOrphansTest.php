@@ -63,7 +63,7 @@ class LoadTestTeardownOrphansTest extends TestCase
 
         $user->learningPaths()->attach($path);
         DB::table('user_exercise_completions')->insert(['user_id' => $user->id, 'exercise_id' => $exercise->id, 'created_at' => now()]);
-        app(GradeLexemeReviewService::class)->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1000);
+        app(GradeLexemeReviewService::class)->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1000, at: now());
 
         return compact('path', 'lesson', 'exercise', 'lexema');
     }

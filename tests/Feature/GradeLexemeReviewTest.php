@@ -20,7 +20,7 @@ class GradeLexemeReviewTest extends TestCase
         $user = User::factory()->create();
         $lexema = Lexema::factory()->create(['word' => 'куче']);
 
-        app(GradeLexemeReviewService::class)->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1200);
+        app(GradeLexemeReviewService::class)->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1200, at: now());
 
         $row = UserLexema::query()
             ->where('user_id', $user->id)
@@ -47,8 +47,8 @@ class GradeLexemeReviewTest extends TestCase
         $lexema = Lexema::factory()->create(['word' => 'котка']);
 
         $service = app(GradeLexemeReviewService::class);
-        $service->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1000);
-        $service->grade($user, $lexema, isCorrect: false, hintUsed: false, responseMs: 4000);
+        $service->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1000, at: now());
+        $service->grade($user, $lexema, isCorrect: false, hintUsed: false, responseMs: 4000, at: now());
 
         $row = UserLexema::query()
             ->where('user_id', $user->id)
@@ -73,7 +73,7 @@ class GradeLexemeReviewTest extends TestCase
         $lexema = Lexema::factory()->create(['word' => 'хляб']);
         UserLexema::query()->insert(['user_id' => $user->id, 'lexema_id' => $lexema->id]);
 
-        app(GradeLexemeReviewService::class)->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1000);
+        app(GradeLexemeReviewService::class)->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 1000, at: now());
 
         $rows = UserLexema::query()->where('user_id', $user->id)->where('lexema_id', $lexema->id)->get();
         $this->assertCount(1, $rows);

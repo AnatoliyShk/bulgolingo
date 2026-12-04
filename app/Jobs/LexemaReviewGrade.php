@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Exercise;
 use App\Models\User;
 use App\Services\GradeLexemeReviewService;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -18,10 +19,13 @@ class LexemaReviewGrade implements ShouldQueue
      * firstOrFail, and the RabbitMQ driver unserializes the payload while
      * publishing it, so those lookups would run on the dispatching request as
      * well as the worker — which is the cost this job exists to move away.
+     * $at is when the exercise was completed, taken by the dispatcher, so a
+     * backed-up queue does not shift the review's time and due date.
      */
     public function __construct(
         protected int $userId,
         protected int $exerciseId,
+        protected CarbonInterface $at,
     ) {}
 
     /**
@@ -52,7 +56,7 @@ class LexemaReviewGrade implements ShouldQueue
         }
 
         foreach ($exercise->lexemas as $lexema) {
-            $grader->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 0);
+            $grader->grade($user, $lexema, isCorrect: true, hintUsed: false, responseMs: 0, at: $this->at);
         }
     }
 }
