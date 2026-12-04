@@ -81,41 +81,19 @@ class MetricsController extends Controller
 
     /**
      * Queue depth isn't attributable to admin vs. user traffic (jobs are
-     * dispatched by both), so it's shown as-is on both pages. Both gauges are
-     * read in one pass, each sample filed under its queue label; a queue seen
-     * in only one of them reports 0 for the other.
+     * dispatched by both), so it's shown as-is on both pages, one row per
+     * queue, sorted by name.
      */
     private function queueStats(CollectorRegistry $registry): array
     {
-        $gauges = [
-            'laravel_queue_depth' => 'depth',
-            'laravel_queue_oldest_wait_seconds' => 'wait',
-        ];
-        $values = ['depth' => [], 'wait' => []];
-
-        foreach ($registry->getMetricFamilySamples() as $family) {
-            $gauge = $gauges[$family->getName()] ?? null;
-
-            if ($gauge === null) {
-                continue;
-            }
-
-            foreach ($family->getSamples() as $sample) {
-                $labels = array_combine($family->getLabelNames(), $sample->getLabelValues());
-                $values[$gauge][$labels['queue']] = $sample->getValue();
-            }
-        }
-
-        return collect(array_keys($values['depth']))
-            ->merge(array_keys($values['wait']))
-            ->unique()
-            ->sort()
+        return collect($registry->getMetricFamilySamples())
+            ->filter(fn ($family) => $family->getName() === 'laravel_queue_depth')
+            ->flatMap(fn ($family) => collect($family->getSamples())->map(fn ($sample) => [
+                'name' => array_combine($family->getLabelNames(), $sample->getLabelValues())['queue'],
+                'depth' => (int) $sample->getValue(),
+            ]))
+            ->sortBy('name')
             ->values()
-            ->map(fn ($name) => [
-                'name' => $name,
-                'depth' => (int) ($values['depth'][$name] ?? 0),
-                'oldestWaitSeconds' => round($values['wait'][$name] ?? 0, 1),
-            ])
             ->all();
     }
 

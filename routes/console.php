@@ -5,16 +5,14 @@ use App\Console\Commands\GenerateExerciseEmbeddingsCommand;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Laravel\Horizon\WaitTimeCalculator;
 use Prometheus\CollectorRegistry;
 
+// Only the depth is published: the queues run on RabbitMQ, where Horizon's
+// wait-time figure always read 0, and RabbitMQ's own exporter reports message age.
 Schedule::call(function (CollectorRegistry $registry) {
     foreach (['default', 'emails', 'learning_path'] as $queue) {
         $registry->getOrRegisterGauge('laravel', 'queue_depth', 'Pending jobs', ['queue'])
             ->set(Queue::size($queue), [$queue]);
-
-        $registry->getOrRegisterGauge('laravel', 'queue_oldest_wait_seconds', 'Oldest job age', ['queue'])
-            ->set(app(WaitTimeCalculator::class)->calculateFor("redis:{$queue}"), [$queue]);
     }
 })->everyMinute()->name('prometheus-queue-metrics')->onOneServer();
 

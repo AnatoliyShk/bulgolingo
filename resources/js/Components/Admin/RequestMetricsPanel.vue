@@ -270,14 +270,12 @@ const chartConfig = computed(() => ({
                         <tr>
                             <th>Queue</th>
                             <th>Pending jobs</th>
-                            <th>Oldest job age</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-for="queue in queues" :key="queue.name">
                             <td>{{ queue.name }}</td>
                             <td>{{ queue.depth }}</td>
-                            <td>{{ queue.oldestWaitSeconds }}s</td>
                         </tr>
                     </tbody>
                 </table>
