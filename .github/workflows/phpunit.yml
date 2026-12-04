@@ -1,0 +1,61 @@
+name: PHPUnit
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+jobs:
+  test:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    services:
+      pgsql:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: testing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sail -d testing"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # phpunit.xml pins DB_HOST=pgsql and REDIS_HOST=redis, the Compose service
+    # names; on the runner the services are on localhost, and env vars set here
+    # win over phpunit.xml. Database, Redis databases and the rest stay pinned.
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: sail
+      DB_PASSWORD: password
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ''
+      GEMINI_API_KEY: ''
+    steps:
+    - uses: actions/checkout@v4
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.5'
+        extensions: pdo_pgsql, pgsql, redis
+        coverage: none
+    - name: Install PHP dependencies
+      run: composer install --no-interaction --prefer-dist --no-progress
+    - name: Prepare app
+      run: |
+        cp .env.example .env
+        php artisan key:generate
+    - name: Run PHPUnit
+      run: ./vendor/bin/phpunit --no-coverage
