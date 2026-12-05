@@ -3,9 +3,11 @@ import { analyticsAllowed } from './cookieConsent';
 
 // Beacons are the only measurement this app sends, so they ride on the
 // analytics consent category. Consent is read at send time rather than at
-// startup, so granting or withdrawing it takes hold without a reload.
-export function initVitals(router) {
-    let currentRoute = 'initial';
+// startup, so granting or withdrawing it takes hold without a reload. Each
+// beacon is labelled with the page component on screen when it is sent,
+// starting from the one the visitor landed on.
+export function initVitals(router, initialComponent) {
+    let currentRoute = initialComponent;
 
     router.on('navigate', (event) => {
         currentRoute = event.detail.page.component;

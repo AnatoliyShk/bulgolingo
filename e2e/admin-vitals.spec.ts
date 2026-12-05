@@ -76,6 +76,62 @@ test.describe('Admin web vitals page', () => {
             }
         });
 
+        // Posts an INP beacon the way the browser does (a text/plain body), so
+        // the samples table always has a row to show whatever was recorded
+        // before, then checks that every field of it reaches the page.
+        test('lists a posted sample with every field it carried', async ({ page }) => {
+            const route = `E2e/Vitals${Date.now()}`;
+
+            const response = await page.request.post(`${BASE}/api/vitals`, {
+                headers: { 'Content-Type': 'text/plain' },
+                data: JSON.stringify({
+                    name: 'INP',
+                    value: 640,
+                    route,
+                    target: 'button.e2e-target',
+                    type: 'pointer',
+                    inputDelay: 12,
+                    processing: 500,
+                    presentation: 128,
+                }),
+            });
+            expect(response.status()).toBe(204);
+
+            await page.reload();
+
+            const samples = page.locator('.admin-vitals__samples');
+            await samples.getByRole('tab', { name: /^INP/ }).click();
+            await expect(samples.getByRole('tab', { name: /^INP/ })).toHaveAttribute('aria-selected', 'true');
+
+            const row = samples.locator('.admin-vitals__sample', { hasText: route });
+            await expect(row).toHaveCount(1);
+            await expect(row).toContainText('640ms');
+            await expect(row).toContainText('Poor');
+            await expect(row).toContainText('button.e2e-target');
+            await expect(row).toContainText('pointer');
+            await expect(row).toContainText('12ms');
+            await expect(row).toContainText('500ms');
+            await expect(row).toContainText('128ms');
+            await expect(samples.locator('th', { hasText: 'Input delay' })).toBeVisible();
+        });
+
+        // Each tab selects its metric and shows its table or its empty state;
+        // the interaction columns belong to INP alone.
+        test('switches the samples table between metrics', async ({ page }) => {
+            const samples = page.locator('.admin-vitals__samples');
+
+            for (const name of METRIC_NAMES) {
+                const tab = samples.getByRole('tab', { name: new RegExp(`^${name} \\(`) });
+                await tab.click();
+                await expect(tab).toHaveAttribute('aria-selected', 'true');
+                await expect(samples.locator('.admin-vitals__table, .admin-vitals__empty')).toHaveCount(1);
+
+                if (name !== 'INP' && (await samples.locator('.admin-vitals__table').count()) > 0) {
+                    await expect(samples.locator('th', { hasText: 'Input delay' })).toHaveCount(0);
+                }
+            }
+        });
+
         test('breadcrumb links back to the admin panel', async ({ page }) => {
             await expect(page.getByRole('banner').getByRole('link', { name: 'Admin' })).toHaveAttribute('href', `${BASE}/admin`);
             await expect(page.getByText('Web Vitals')).toBeVisible();
@@ -86,5 +142,29 @@ test.describe('Admin web vitals page', () => {
             await page.getByRole('link', { name: /Web Vitals/ }).click();
             await expect(page).toHaveURL(`${BASE}/admin/vitals`);
         });
+    });
+});
+
+// vanilla-cookieconsent hides itself from automated browsers, so the banner
+// only appears once navigator.webdriver is masked, as in cookie-consent.spec.
+// After consent, a fresh load of the welcome page must send its TTFB labelled
+// with the Welcome component rather than a placeholder: Inertia announces the
+// first page before the vitals module loads, so the label comes from there.
+test.describe('Web vitals beacon', () => {
+    test('labels the first page load with its component', async ({ page }) => {
+        await page.addInitScript(() => {
+            Object.defineProperty(navigator, 'webdriver', { get: () => false });
+        });
+
+        await page.goto(`${BASE}/`);
+        await page.getByRole('button', { name: 'Accept all' }).first().click();
+
+        const beacon = page.waitForRequest((request) =>
+            request.url().endsWith('/api/vitals') && JSON.parse(request.postData() ?? '{}').name === 'TTFB',
+        );
+
+        await page.reload();
+
+        expect(JSON.parse((await beacon).postData() ?? '{}').route).toBe('Welcome');
     });
 });

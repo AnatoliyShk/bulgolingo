@@ -22,13 +22,17 @@ class VitalsController extends Controller
         'TTFB' => ['label' => 'Time to First Byte', 'unit' => 'ms', 'good' => 800, 'poor' => 1800],
     ];
 
+    /**
+     * Each metric's p75 and rating breakdown, plus every kept sample, newest
+     * first, with everything its beacon carried: the page component it was
+     * sent from and, for INP, the interaction's target, type and timings. A
+     * sample stored before a field existed shows that field as null.
+     */
     public function index(VitalsCacheService $vitals): Response
     {
         $metrics = collect(self::THRESHOLDS)->map(function (array $thresholds, string $name) use ($vitals) {
-            $values = collect($vitals->get($name))
-                ->pluck('value')
-                ->sort()
-                ->values();
+            $samples = collect($vitals->get($name));
+            $values = $samples->pluck('value')->sort()->values();
 
             return [
                 'name' => $name,
@@ -36,7 +40,23 @@ class VitalsController extends Controller
                 'unit' => $thresholds['unit'],
                 'count' => $values->count(),
                 'p75' => $this->percentile($values, 0.75),
-                'ratings' => $this->ratingBreakdown($values, $thresholds),
+                'ratings' => [
+                    'good' => 0,
+                    'needsImprovement' => 0,
+                    'poor' => 0,
+                    ...$values->countBy(fn ($value) => $this->rating($value, $thresholds))->all(),
+                ],
+                'samples' => $samples->reverse()->values()->map(fn (array $sample) => [
+                    'recordedAt' => $sample['recorded_at'] ?? null,
+                    'route' => $sample['route'] ?? null,
+                    'value' => $sample['value'],
+                    'rating' => $this->rating($sample['value'], $thresholds),
+                    'target' => $sample['target'] ?? null,
+                    'type' => $sample['type'] ?? null,
+                    'inputDelay' => $sample['inputDelay'] ?? null,
+                    'processing' => $sample['processing'] ?? null,
+                    'presentation' => $sample['presentation'] ?? null,
+                ])->all(),
             ];
         })->values()->all();
 
@@ -57,17 +77,15 @@ class VitalsController extends Controller
     }
 
     /**
-     * @return array{good: int, needsImprovement: int, poor: int}
+     * "good" at or under the first bound, "poor" over the second, and
+     * "needsImprovement" in between, the keys the page's breakdown uses.
      */
-    private function ratingBreakdown(Collection $values, array $thresholds): array
+    private function rating(float|int $value, array $thresholds): string
     {
-        $good = $values->filter(fn ($value) => $value <= $thresholds['good'])->count();
-        $poor = $values->filter(fn ($value) => $value > $thresholds['poor'])->count();
-
-        return [
-            'good' => $good,
-            'needsImprovement' => $values->count() - $good - $poor,
-            'poor' => $poor,
-        ];
+        return match (true) {
+            $value <= $thresholds['good'] => 'good',
+            $value > $thresholds['poor'] => 'poor',
+            default => 'needsImprovement',
+        };
     }
 }

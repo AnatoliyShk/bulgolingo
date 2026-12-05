@@ -17,7 +17,12 @@ createInertiaApp({
             `./Pages/${name}.vue`,
             import.meta.glob('./Pages/**/*.vue'),
         ),
+    // Vitals start here, once the first page is known: Inertia announces that
+    // page with a navigate event before a later import could listen for it,
+    // so its component is handed over instead.
     setup({ el, App, props, plugin }) {
+        import('./vitals').then(({ initVitals }) => initVitals(router, props.initialPage.component));
+
         return createSSRApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
@@ -34,5 +39,3 @@ createInertiaApp({
 import { initCookieConsent } from './cookieConsent';
 
 initCookieConsent();
-
-import('./vitals').then(({ initVitals }) => initVitals(router));
