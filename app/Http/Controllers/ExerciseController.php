@@ -39,7 +39,10 @@ class ExerciseController extends Controller
      * next incomplete exercise (Lesson::nextIncompleteExerciseId), to the
      * lesson-complete page once none is left, or to the dashboard when the
      * exercise belongs to no lesson. One the user cannot see is a 404, as in
-     * show().
+     * show(). The exercise is loaded by id here rather than by route binding,
+     * which would also load its options and word pairs (Exercise::$with):
+     * completing an exercise never reads them, and this is the busiest write
+     * route.
      *
      * shortcut: the answer is checked in the browser and never sent here, so a
      * script can complete any visible exercise without answering. XP is paid
@@ -49,9 +52,10 @@ class ExerciseController extends Controller
      * to matter: check answers on the server and pay XP only for a correct
      * first attempt.
      */
-    public function complete(Request $request, Exercise $exercise)
+    public function complete(Request $request, int $exerciseId)
     {
         $user = $request->user();
+        $exercise = Exercise::query()->withoutEagerLoads()->findOrFail($exerciseId);
 
         abort_unless($exercise->isVisibleTo($user), 404);
 

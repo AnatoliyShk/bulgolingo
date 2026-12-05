@@ -19,7 +19,8 @@ class ListExercisesTool extends Tool
      * exercise's question and correct-answer payload) is deliberately left
      * out of the response: this server has no auth in front of it, and
      * returning clause would hand out answers to anyone who can reach the
-     * endpoint.
+     * endpoint. Nothing here reads the clause either, so the options and word
+     * pairs Exercise loads by default are left out of the query.
      */
     public function handle(Request $request): Response
     {
@@ -30,6 +31,7 @@ class ListExercisesTool extends Tool
         ]);
 
         $exercises = Exercise::query()
+            ->withoutEagerLoads()
             ->visibleTo($request->user())
             ->when(
                 $filters['lesson'] ?? null,
