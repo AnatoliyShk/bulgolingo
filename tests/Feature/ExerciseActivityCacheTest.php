@@ -202,6 +202,25 @@ class ExerciseActivityCacheTest extends TestCase
     }
 
     /**
+     * phpredis keeps a failed command's error on the connection, and a
+     * long-lived worker keeps the connection. The adjust script answers nil
+     * for a user with no cached window, which phpredis reports as false; that
+     * must still read as "nothing to adjust", not as a failed script that
+     * fails the completion, whatever error an earlier command left behind.
+     */
+    public function test_a_stale_redis_error_does_not_fail_a_completion(): void
+    {
+        $user = User::factory()->create();
+        $exercise = $this->exercise($this->lesson(), ExerciseType::MULTIPLE_CHOICE);
+
+        Cache::store('redis')->connection()->client()->rawCommand('NOSUCHCOMMAND');
+
+        $this->actingAs($user)->post(route('exercise.complete', $exercise))->assertRedirect();
+
+        $this->assertDatabaseHas('user_exercise_completions', ['user_id' => $user->id, 'exercise_id' => $exercise->id]);
+    }
+
+    /**
      * The window is one hash, so a day that has scrolled out of it has to go
      * with the rewrite rather than linger as a field nothing reads.
      */

@@ -14,7 +14,11 @@ use RuntimeException;
  * Sends only the script's SHA1 (EVALSHA). If Redis doesn't have the script cached
  * (first call, restart, failover), it sends the full script once with EVAL.
  *
- * Written for phpredis, Laravel's default Redis client.
+ * Written for phpredis, Laravel's default Redis client. phpredis keeps the last
+ * error on the connection until it is cleared, and reports a script's nil as
+ * false, so the error is cleared before each run: otherwise an unrelated failed
+ * command earlier on a long-lived connection (Octane, a queue worker) would make
+ * a script that returns nil look like a failed one.
  */
 final class RedisScript
 {
@@ -41,6 +45,8 @@ final class RedisScript
     {
         $connection ??= Redis::connection();
         $parameters = [...$keys, ...$args];
+
+        $connection->client()->clearLastError();
 
         $result = $connection->command('evalsha', [$this->sha, $parameters, count($keys)]);
 

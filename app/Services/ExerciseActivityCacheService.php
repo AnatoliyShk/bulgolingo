@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ExerciseType;
 use App\Support\CacheFallback;
+use App\Support\RedisScript;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Collection;
@@ -32,20 +33,6 @@ use Illuminate\Support\Collection;
 class ExerciseActivityCacheService
 {
     private const TTL_DAYS = 15;
-
-    private const ADJUST_SCRIPT = <<<'LUA'
-        if redis.call('exists', KEYS[1]) == 0 then
-            return nil
-        end
-
-        local n = redis.call('hincrby', KEYS[1], ARGV[1], ARGV[2])
-        if n < 0 then
-            redis.call('hset', KEYS[1], ARGV[1], 0)
-            return 0
-        end
-
-        return n
-        LUA;
 
     public function __construct(
         private readonly Repository $store,
@@ -146,7 +133,11 @@ class ExerciseActivityCacheService
      */
     private function adjust(int $userId, string $day, string $type, int $by): void
     {
-        $this->fallback->attempt(fn () => $this->connection()->eval(static::ADJUST_SCRIPT, 1, $this->prefixed($userId), static::field($day, $type), $by));
+        $this->fallback->attempt(fn () => RedisScript::named('activity_adjust')->run(
+            [$this->prefixed($userId)],
+            [static::field($day, $type), $by],
+            $this->connection(),
+        ));
     }
 
     private function connection()
