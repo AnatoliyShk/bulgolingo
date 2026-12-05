@@ -94,9 +94,16 @@ test.describe('Admin learning paths pagination', () => {
             expect(await tableRows(page).first().textContent()).not.toBe(firstOnPageOne);
         });
 
+        // The unfiltered list runs past one page (E2eSeeder adds filler paths
+        // for the multi-page tests above), so this one narrows it to a level
+        // with a single seeded path. The count is asserted rather than skipped
+        // on, so a seed that stops fitting fails here instead of going quiet.
         test('hides the page buttons when everything fits on one page', async ({ page }) => {
-            test.skip((await total(page)) > PER_PAGE, 'needs a single page of learning paths');
+            await page.goto(`${BASE}/admin/learning-paths?level=C2`);
+            await expect(tableRows(page).first()).toBeVisible();
 
+            expect(await total(page)).toBeGreaterThan(0);
+            expect(await total(page)).toBeLessThanOrEqual(PER_PAGE);
             await expect(summary(page)).toBeVisible();
             await expect(pageLinks(page)).toHaveCount(0);
         });
