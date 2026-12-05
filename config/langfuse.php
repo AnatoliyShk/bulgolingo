@@ -21,7 +21,7 @@ return [
 
     'secret_key' => env('LANGFUSE_SECRET_KEY'),
 
-    'base_url' => rtrim((string) env('LANGFUSE_BASE_URL', 'https://cloud.langfuse.com'), '/'),
+    'base_url' => rtrim((string) (env('LANGFUSE_BASE_URL') ?: 'https://cloud.langfuse.com'), '/'),
 
     /*
     |--------------------------------------------------------------------------

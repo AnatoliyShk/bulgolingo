@@ -49,7 +49,10 @@ class PrometheusServiceProvider extends ServiceProvider
      * Redis instances (Laravel Cloud) disable the "default" user, so
      * authenticating with the password alone is rejected with WRONGPASS.
      * Metrics are kept in their own Redis database so their keys can never
-     * collide with the cache or queue ones.
+     * collide with the cache or queue ones. An empty username or password
+     * means none, as it does for Laravel's own connector: the Prometheus
+     * client would otherwise send AUTH with an empty string, which a Redis
+     * without a password rejects.
      */
     private function storageOptions(): array
     {
@@ -63,8 +66,8 @@ class PrometheusServiceProvider extends ServiceProvider
         return [
             'host' => in_array($scheme, ['tcp', 'tls']) ? Str::start($host, "{$scheme}://") : $host,
             'port' => (int) ($config['port'] ?? 6379),
-            'user' => $config['username'] ?? null,
-            'password' => $config['password'] ?? null,
+            'user' => ($config['username'] ?? null) ?: null,
+            'password' => ($config['password'] ?? null) ?: null,
             'database' => 2,
             'timeout' => 0.1,
             'read_timeout' => 0.1,

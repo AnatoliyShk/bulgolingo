@@ -56,10 +56,13 @@ class DesiredTopicTest extends TestCase
 
     /**
      * The uniqueness is per user, so one person wanting a topic must not stop
-     * anyone else from wanting it too.
+     * anyone else from wanting it too. The queue is faked so storing the topic
+     * does not run its embedding job, which would call the paid provider.
      */
     public function test_two_users_can_want_the_same_topic(): void
     {
+        Queue::fake();
+
         DesiredTopic::factory()->create(['topic' => 'ordering food']);
 
         $this->actingAs(User::factory()->create())
