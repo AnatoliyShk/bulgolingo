@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -146,12 +148,23 @@ class ProfileController extends Controller
      * Replaces the user's avatar, deleting whatever it replaced
      * (User::replaceAvatar()). The old object is deleted only after the
      * upload succeeds, so a failed upload leaves the existing picture in place.
+     * The bucket disk does not throw (`throw => false`), so a false path is
+     * turned into an exception before the user row is touched; and if saving
+     * the row fails, the object just stored is removed, so nothing is left in
+     * the bucket that no row points to.
      */
     public function updateAvatar(UpdateAvatarRequest $request): RedirectResponse
     {
-        $path = $request->file('avatar')->store('avatars', Images::DISK);
+        $path = $request->file('avatar')->store('avatars', Images::DISK)
+            ?: throw new RuntimeException('The avatar could not be uploaded.');
 
-        $request->user()->replaceAvatar($path);
+        try {
+            $request->user()->replaceAvatar($path);
+        } catch (Throwable $e) {
+            Images::deleteFile($path);
+
+            throw $e;
+        }
 
         return Redirect::route('profile.edit')->with('status', 'avatar-updated');
     }

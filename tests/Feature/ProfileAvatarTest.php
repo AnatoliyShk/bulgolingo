@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 class ProfileAvatarTest extends TestCase
@@ -99,6 +101,50 @@ class ProfileAvatarTest extends TestCase
 
         $this->assertSame($existing, $user->fresh()->avatar_path);
         Storage::disk(Images::DISK)->assertExists($existing);
+    }
+
+    /**
+     * The bucket disk reports a failed upload by returning false rather than
+     * throwing. That must stop the request before the user row changes, or
+     * the old picture would be deleted for a replacement that does not exist.
+     */
+    public function test_an_upload_the_bucket_refuses_keeps_the_existing_avatar(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->post(route('profile.avatar.update'), ['avatar' => $this->image()]);
+        $existing = $user->fresh()->avatar_path;
+
+        $disk = Mockery::mock(Storage::disk(Images::DISK))->makePartial();
+        $disk->shouldReceive('putFileAs')->andReturnFalse();
+        Storage::set(Images::DISK, $disk);
+
+        $this->actingAs($user)
+            ->post(route('profile.avatar.update'), ['avatar' => $this->image('new.jpg')])
+            ->assertServerError();
+
+        $this->assertSame($existing, $user->fresh()->avatar_path);
+        Storage::disk(Images::DISK)->assertExists($existing);
+    }
+
+    /**
+     * When the object is stored but the user row cannot be saved, the new
+     * object is removed again and the old picture stays, so the bucket holds
+     * nothing that no row points to.
+     */
+    public function test_a_failed_save_removes_the_object_it_just_stored(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->post(route('profile.avatar.update'), ['avatar' => $this->image()]);
+        $existing = $user->fresh()->avatar_path;
+
+        User::saving(fn () => throw new RuntimeException('Database went away.'));
+
+        $this->actingAs($user)
+            ->post(route('profile.avatar.update'), ['avatar' => $this->image('new.jpg')])
+            ->assertServerError();
+
+        $this->assertSame([$existing], Storage::disk(Images::DISK)->allFiles('avatars'));
+        $this->assertSame($existing, $user->fresh()->avatar_path);
     }
 
     public function test_removing_deletes_the_object_and_clears_the_column(): void
