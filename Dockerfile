@@ -1,12 +1,15 @@
 # Production image. FrankenPHP comes from the base image (/usr/local/bin/frankenphp),
 # where Octane finds it on PATH, so the project needs no downloaded binary.
 #
-#   docker build -t bulgolingo .               # app: web, horizon, scheduler, migrations
+#   docker build -t bulgolingo .               # app: web, queue worker, scheduler, migrations
 #   docker build -t bulgolingo-ssr --target ssr .
 #
 # One image, one process per container:
 #   web        (default CMD) php artisan octane:start
-#   queue      php artisan horizon
+#   queue      php artisan queue:work --queue=default,learning_path,emails
+#              (the default connection, QUEUE_CONNECTION, is where jobs are sent:
+#              RabbitMQ in production. Horizon reads only Redis queues, so it
+#              would run here and process nothing.)
 #   scheduler  php artisan schedule:work   (exactly one replica)
 #   migrate    php artisan migrate --force (one-off per deploy)
 # The web container reaches SSR via INERTIA_SSR_URL=http://<ssr-host>:13714.
