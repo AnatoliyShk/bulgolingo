@@ -11,6 +11,11 @@ public/build
 public/hot
 bootstrap/ssr
 bootstrap/cache/*.php
+# Secrets and local data never go into an image: production gets its Passport
+# keys from PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY instead.
+storage/*.key
+storage/app/private
+database/database.sqlite
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
