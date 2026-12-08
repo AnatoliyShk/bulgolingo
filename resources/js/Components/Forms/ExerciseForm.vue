@@ -3,7 +3,7 @@ import '@/assets/scss/components/admin/exercises.scss';
 import { computed, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import ImageUpload from '@/Components/Forms/ImageUpload.vue';
-import { MIN_PAIRS, padPairs, useWordPairs } from '@/composables/useWordPairs';
+import { padPairs, useWordPairs } from '@/composables/useWordPairs';
 
 // Without an exercise the form creates one for lessonId; with one it edits
 // it. The clause shape of every type comes from the server with
@@ -25,19 +25,24 @@ const isEditing = props.exercise !== null;
 
 // A type's clause as the form edits it: the blank clause the server sends
 // with the type, with each field the exercise already holds taking the blank
-// one's place. Stored pairs are padded so an exercise saved before the pair
-// minimum existed still opens with enough rows, and fields the blank clause
+// one's place. Stored pairs are padded to the blank clause's pair count, which
+// is the server's minimum, so an exercise saved before the minimum existed
+// still opens with enough rows, and fields the blank clause
 // does not name, such as a stored column order, are left behind because
 // saving an edit deals a new order anyway. The result is a plain copy, so
 // editing it never writes through to the exercise prop.
+function blankClause(type) {
+    return props.exerciseTypes.find(t => t.value === type)?.clause ?? {};
+}
+
 function clauseFor(type, stored = {}) {
-    const blank = props.exerciseTypes.find(t => t.value === type)?.clause ?? {};
+    const blank = blankClause(type);
     const clause = Object.fromEntries(
         Object.keys(blank).map(field => [field, stored[field] ?? blank[field]])
     );
 
     if ('pairs' in clause) {
-        clause.pairs = padPairs(clause.pairs);
+        clause.pairs = padPairs(clause.pairs, blank.pairs.length);
     }
 
     return JSON.parse(JSON.stringify(clause));
@@ -74,6 +79,10 @@ watch(() => form.decision_type, (newType) => {
     form.image = null;
 });
 
+// The fewest word pairs the current type accepts: the server's blank clause
+// holds exactly that many, and a type without pairs accepts none.
+const minPairs = computed(() => blankClause(form.decision_type).pairs?.length ?? 0);
+
 const {
     pairCount,
     canRemovePair,
@@ -84,7 +93,7 @@ const {
     addPair,
     removePair,
     shuffleColumns,
-} = useWordPairs(form);
+} = useWordPairs(form, minPairs);
 
 function submit() {
     if (tooFewPairs.value) return;
@@ -169,7 +178,7 @@ function submit() {
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Word pairs</label>
                 <p class="mb-2 text-xs text-gray-400 dark:text-gray-500">
-                    At least {{ MIN_PAIRS }} pairs: 10 words, 5 per language.
+                    At least {{ minPairs }} pairs: {{ minPairs * 2 }} words, {{ minPairs }} per language.
                 </p>
                 <div
                     v-for="(pair, index) in form.clause.pairs"
@@ -192,7 +201,7 @@ function submit() {
                         type="button"
                         @click="removePair(index)"
                         :disabled="!canRemovePair"
-                        :title="canRemovePair ? 'Remove this pair' : `At least ${MIN_PAIRS} pairs are required`"
+                        :title="canRemovePair ? 'Remove this pair' : `At least ${minPairs} pairs are required`"
                         class="admin-btn--remove-sm"
                     >Remove</button>
                 </div>
@@ -233,7 +242,7 @@ function submit() {
                     Saving deals a new order for both columns.
                 </p>
                 <p v-if="tooFewPairs" class="mt-1 text-xs text-red-500">
-                    Add at least {{ MIN_PAIRS }} pairs before saving.
+                    Add at least {{ minPairs }} pairs before saving.
                 </p>
                 <p v-for="message in pairErrors" :key="message" class="mt-1 text-xs text-red-500">{{ message }}</p>
             </div>

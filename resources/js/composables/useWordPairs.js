@@ -1,13 +1,10 @@
 import { computed } from 'vue'
 
-// Mirrors ExerciseType::MIN_WORD_PAIRS — 5 pairs is 10 words, 5 per language.
-export const MIN_PAIRS = 5
-
-// Normalises stored pairs and tops them up so an exercise saved before the
-// minimum existed still opens with enough rows to fill in.
-export function padPairs(pairs) {
+// Normalises stored pairs and tops them up to minPairs, so an exercise saved
+// before the minimum existed still opens with enough rows to fill in.
+export function padPairs(pairs, minPairs) {
     const next = (pairs ?? []).map(pair => [pair?.[0] ?? '', pair?.[1] ?? ''])
-    while (next.length < MIN_PAIRS) next.push(['', ''])
+    while (next.length < minPairs) next.push(['', ''])
     return next
 }
 
@@ -29,16 +26,15 @@ function shuffledIndices(count) {
  * against the minimum, the Shuffle action, and the preview of what the student
  * will see. The column order lives on clause.order so the player lays the board
  * out the way the admin left it; until Shuffle is pressed there is no order and
- * the player keeps shuffling per visit.
+ * the player keeps shuffling per visit. minPairs is the current type's minimum,
+ * read from the blank clause the server sends, and 0 for a type without pairs.
  */
-export function useWordPairs(form) {
+export function useWordPairs(form, minPairs) {
     const pairCount = computed(() => form.clause.pairs?.length ?? 0)
 
-    const canRemovePair = computed(() => pairCount.value > MIN_PAIRS)
+    const canRemovePair = computed(() => pairCount.value > minPairs.value)
 
-    const tooFewPairs = computed(
-        () => form.decision_type === 'multiple_choice' && pairCount.value < MIN_PAIRS
-    )
+    const tooFewPairs = computed(() => pairCount.value < minPairs.value)
 
     const hasOrder = computed(() => Array.isArray(form.clause.order?.left))
 
@@ -95,7 +91,6 @@ export function useWordPairs(form) {
     }
 
     return {
-        MIN_PAIRS,
         pairCount,
         canRemovePair,
         tooFewPairs,

@@ -63,7 +63,7 @@ final class MultipleChoiceExercise extends Exercise implements ExerciseDefinitio
     public function clauseMessages(): array
     {
         return [
-            'pairs.min' => 'A word pair exercise needs at least '.self::MIN_WORD_PAIRS.' pairs: 10 words, 5 per language.',
+            'pairs.min' => 'A word pair exercise needs at least '.self::MIN_WORD_PAIRS.' pairs: '.(self::MIN_WORD_PAIRS * 2).' words, '.self::MIN_WORD_PAIRS.' per language.',
             'pairs.*.0.distinct' => 'Each word may only appear once in the first column.',
             'pairs.*.1.distinct' => 'Each translation may only appear once in the second column.',
         ];
