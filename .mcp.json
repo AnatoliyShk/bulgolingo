@@ -4,18 +4,27 @@
       "type": "http",
       "url": "http://localhost:8765/mcp"
     },
-    "balkanbuddy-local": {
-      "type": "http",
-      "url": "http://localhost:350/mcp/content",
-      "headers": {
-        "Authorization": "Bearer ${BALKANBUDDY_LOCAL_TOKEN}"
-      }
+    "balkanbuddy-stdio": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "compose",
+        "exec",
+        "-T",
+        "-u",
+        "sail",
+        "laravel.test",
+        "php",
+        "artisan",
+        "mcp:start",
+        "balkanbuddy-content"
+      ]
     },
-    "balkanbuddy-cloud": {
+    "balkanbuddy": {
       "type": "http",
-      "url": "${BALKANBUDDY_CLOUD_URL:-https://balkanbuddy.laravel.cloud/mcp/content}",
+      "url": "${BALKANBUDDY_MCP_URL:-https://balkanbuddy.laravel.cloud/mcp/content}",
       "headers": {
-        "Authorization": "Bearer ${BALKANBUDDY_CLOUD_TOKEN}"
+        "Authorization": "Bearer ${BALKANBUDDY_MCP_TOKEN}"
       }
     }
   }
