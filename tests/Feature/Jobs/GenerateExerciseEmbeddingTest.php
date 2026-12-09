@@ -161,6 +161,7 @@ class GenerateExerciseEmbeddingTest extends TestCase
     public function test_the_command_queues_a_job_per_exercise_without_an_embedding(): void
     {
         Queue::fake();
+        Embeddings::fake();
         $clause = ['sentence' => 'Котката лае.', 'correct_option' => false, 'explanation' => 'Cats meow.'];
         $pending = Exercise::create(['name' => 'Pending', 'decision_type' => ExerciseType::TRUE_FALSE->value, 'clause' => $clause]);
         $done = Exercise::create(['name' => 'Done', 'decision_type' => ExerciseType::TRUE_FALSE->value, 'clause' => $clause]);

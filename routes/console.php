@@ -48,8 +48,9 @@ Schedule::call(function () {
 Schedule::command(CreateReviewLogPartitions::class)->daily()->onOneServer();
 
 // New exercises, and edited ones (ExerciseObserver drops a stale embedding),
-// have no embedding until this queues one, so they reach search within the hour.
-Schedule::command(GenerateExerciseEmbeddingsCommand::class)->hourly()->onOneServer();
+// have no embedding until this queues one, so they reach search within a day.
+// The command checks the provider's quota first and skips the run when it is spent.
+Schedule::command(GenerateExerciseEmbeddingsCommand::class)->daily()->onOneServer();
 
 // Prints the ids of the E2eSeeder fixtures as KEY=value lines, so CI can
 // append them to $GITHUB_ENV for the Playwright specs to read.

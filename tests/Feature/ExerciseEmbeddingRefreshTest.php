@@ -72,12 +72,12 @@ class ExerciseEmbeddingRefreshTest extends TestCase
         Queue::assertPushed(GenerateExerciseEmbedding::class, 1);
     }
 
-    public function test_missing_embeddings_are_generated_every_hour(): void
+    public function test_missing_embeddings_are_generated_once_a_day(): void
     {
         $event = collect(app(Schedule::class)->events())
             ->first(fn ($event) => str_contains((string) $event->command, 'app:generate-exercise-embeddings-command'));
 
         $this->assertNotNull($event);
-        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertSame('0 0 * * *', $event->expression);
     }
 }

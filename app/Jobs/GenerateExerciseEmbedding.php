@@ -14,10 +14,11 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Str;
 
 /**
- * One job per exercise at a time: the hourly command queues every exercise
- * still without an embedding, so without the lock a backlog that outlasts an
- * hour would be queued again and each exercise paid for twice. The lock lapses
- * after an hour, so a job lost with its worker cannot hold it forever.
+ * One job per exercise at a time: the backfill command queues every exercise
+ * still without an embedding, daily and whenever it is run by hand, so without
+ * the lock a run made while an earlier backlog is still queued would queue it
+ * again and each exercise would be paid for twice. The lock lapses after an
+ * hour, so a job lost with its worker cannot hold it forever.
  */
 class GenerateExerciseEmbedding implements ShouldBeUnique, ShouldQueue
 {
