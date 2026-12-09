@@ -99,23 +99,13 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Every API request is capped at 1000 a minute per access token, or per
-     * address without one. Routes listed in $strict (route name => requests
-     * per minute) get a second, tighter cap of their own on the same key.
-     *
-     * @return list<Limit>
+     * address without one.
      */
-    private static function apiLimit(Request $request): array
+    private static function apiLimit(Request $request): Limit
     {
         $key = $request->user()?->currentAccessToken()?->id ?? $request->ip();
 
-        $strict = ['exports.store' => 20];
-
-        $limits = [Limit::perMinute(1000)->by("key:$key")];
-        if ($max = $strict[$request->route()?->getName()] ?? null) {
-            $limits[] = Limit::perMinute($max)->by("route:{$request->route()->getName()}:$key");
-        }
-
-        return $limits;
+        return Limit::perMinute(1000)->by("key:$key");
     }
 
     /**
