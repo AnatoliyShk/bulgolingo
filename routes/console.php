@@ -5,6 +5,7 @@ use App\Console\Commands\GenerateExerciseEmbeddingsCommand;
 use Database\Seeders\E2eSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Laravel\Telescope\Console\PruneCommand;
 use Prometheus\CollectorRegistry;
 
 // Only the depth is published: the queues run on RabbitMQ, and Laravel's queue
@@ -51,6 +52,10 @@ Schedule::command(CreateReviewLogPartitions::class)->daily()->onOneServer();
 // have no embedding until this queues one, so they reach search within a day.
 // The command checks the provider's quota first and skips the run when it is spent.
 Schedule::command(GenerateExerciseEmbeddingsCommand::class)->daily()->onOneServer();
+
+// Telescope keeps its records in the app database and never removes them on
+// its own; two days still covers looking into a failure the next morning.
+Schedule::command(PruneCommand::class, ['--hours' => 48])->daily()->onOneServer();
 
 // Prints the ids of the E2eSeeder fixtures as KEY=value lines, so CI can
 // append them to $GITHUB_ENV for the Playwright specs to read.

@@ -2,6 +2,7 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import ExerciseFeedback from '@/Components/ExerciseFeedback.vue'
 import NextExerciseButton from '@/Components/NextExerciseButton.vue'
+import { shuffled } from '@/shuffled'
 
 // clause.pairs = [[translation, term], ...], clause.explanation = prompt
 // Left column shows pair[0] (the translation), right column shows pair[1] (the
@@ -16,8 +17,6 @@ const props = defineProps({
 const emit = defineEmits(['complete'])
 
 let mounted = false
-
-const shuffled = arr => [...arr].sort(() => Math.random() - 0.5)
 
 // Keeps the stored order until mounted, so the server-rendered board is the
 // one the browser hydrates; the onMounted below then shuffles it.

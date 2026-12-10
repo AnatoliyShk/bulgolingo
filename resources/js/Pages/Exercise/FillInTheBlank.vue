@@ -2,14 +2,13 @@
 import { ref, computed, reactive, watch, onMounted } from 'vue'
 import ExerciseFeedback from '@/Components/ExerciseFeedback.vue'
 import NextExerciseButton from '@/Components/NextExerciseButton.vue'
+import { shuffled } from '@/shuffled'
 
 const props = defineProps({
     clause: { type: Object, required: true },
 })
 
 const emit = defineEmits(['complete'])
-
-const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5)
 
 function buildQuestion(clause) {
     const parts   = (clause.sentence ?? '').split(/\s+/)
@@ -29,10 +28,10 @@ const shuffledChoices = ref(question.value.choices)
 
 // Shuffled only once mounted, so the server-rendered order is the one the
 // browser hydrates.
-onMounted(() => { shuffledChoices.value = shuffle(question.value.choices) })
+onMounted(() => { shuffledChoices.value = shuffled(question.value.choices) })
 
 watch(() => props.clause, () => {
-    shuffledChoices.value = shuffle(question.value.choices)
+    shuffledChoices.value = shuffled(question.value.choices)
     state.selected = null
     state.checked  = false
 }, { deep: true })

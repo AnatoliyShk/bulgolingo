@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { shuffled } from '@/shuffled'
 
 // Normalises stored pairs and tops them up to minPairs, so an exercise saved
 // before the minimum existed still opens with enough rows to fill in.
@@ -6,19 +7,6 @@ export function padPairs(pairs, minPairs) {
     const next = (pairs ?? []).map(pair => [pair?.[0] ?? '', pair?.[1] ?? ''])
     while (next.length < minPairs) next.push(['', ''])
     return next
-}
-
-// Fisher-Yates over the pair indices, which is what a column order is: a
-// permutation saying which pair each row of that column shows.
-function shuffledIndices(count) {
-    const indices = Array.from({ length: count }, (_, i) => i)
-
-    for (let i = indices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1))
-        ;[indices[i], indices[j]] = [indices[j], indices[i]]
-    }
-
-    return indices
 }
 
 /**
@@ -83,10 +71,14 @@ export function useWordPairs(form, minPairs) {
         )
     }
 
+    // A column order is a permutation of the pair indices, saying which pair
+    // each row of that column shows; the two columns are shuffled separately.
     function shuffleColumns() {
+        const indices = Array.from({ length: pairCount.value }, (_, i) => i)
+
         form.clause.order = {
-            left: shuffledIndices(pairCount.value),
-            right: shuffledIndices(pairCount.value),
+            left: shuffled(indices),
+            right: shuffled(indices),
         }
     }
 
