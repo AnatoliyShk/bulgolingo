@@ -25,6 +25,10 @@ class ExerciseSearchService
      * Null means the embedding call itself failed, which callers report as
      * search being unavailable rather than as an empty result.
      *
+     * No caller reads an exercise's answers, so the options and word pairs
+     * Exercise loads by default are dropped first; the lessons and paths are
+     * loaded after that, since withoutEagerLoads() clears all loads before it.
+     *
      * @return Collection<int, Exercise>|null
      */
     public function search(string $query, ?User $user, int $limit = 10): ?Collection
@@ -36,6 +40,7 @@ class ExerciseSearchService
         }
 
         return $this->semantic->nearestExercises($vector, ['id', 'uuid', 'name', 'decision_type'])
+            ->withoutEagerLoads()
             ->visibleTo($user)
             ->with([
                 'lessons' => fn ($lessons) => $lessons->visibleTo($user),

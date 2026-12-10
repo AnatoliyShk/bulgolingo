@@ -5,13 +5,16 @@ namespace Tests\Feature;
 use App\Enums\ExerciseType;
 use App\Mcp\Servers\ContentServer;
 use App\Mcp\Tools\ListExercisesTool;
+use App\Mcp\Tools\SearchContentTool;
 use App\Models\Exercise;
+use App\Models\LearningPath;
 use App\Models\Lesson;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Embeddings;
 use Tests\TestCase;
 
 /**
@@ -90,6 +93,24 @@ class ExerciseAnswerRowsNotLoadedTest extends TestCase
         $queries = $this->answerRowQueries(fn () => ContentServer::tool(ListExercisesTool::class, ['limit' => 100])
             ->assertOk()
             ->assertSee($exercise->uuid));
+
+        $this->assertSame([], $queries);
+    }
+
+    // The search behind the tutor and MCP returns each match with its lessons
+    // and paths but never its answers. The lesson and path still arriving
+    // shows the explicit loads survive dropping the default ones.
+    public function test_searching_exercises_does_not_load_their_answer_rows(): void
+    {
+        $exercise = $this->exerciseInLesson();
+        $exercise->embedding = array_fill(0, 768, 0.1);
+        $exercise->saveQuietly();
+        LearningPath::create(['name' => 'Animal path', 'language' => 'bg'])->lessons()->attach($exercise->lessons()->first()->id);
+        Embeddings::fake(fn () => [array_fill(0, 768, 0.1)]);
+
+        $queries = $this->answerRowQueries(fn () => ContentServer::tool(SearchContentTool::class, ['query' => 'animals'])
+            ->assertOk()
+            ->assertSee(['Animal path', 'Animals']));
 
         $this->assertSame([], $queries);
     }

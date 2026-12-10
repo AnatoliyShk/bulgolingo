@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Prometheus\CollectorRegistry;
 
-// Only the depth is published: the queues run on RabbitMQ, where Horizon's
-// wait-time figure always read 0, and RabbitMQ's own exporter reports message age.
+// Only the depth is published: the queues run on RabbitMQ, and Laravel's queue
+// API reports how many jobs wait there, not how long the oldest has waited.
 Schedule::call(function (CollectorRegistry $registry) {
     foreach (['default', 'emails', 'learning_path'] as $queue) {
         $registry->getOrRegisterGauge('laravel', 'queue_depth', 'Pending jobs', ['queue'])

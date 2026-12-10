@@ -247,4 +247,39 @@ class LearningPathVisibilityTest extends TestCase
             ])
             ->assertSessionHasErrors('type');
     }
+
+    /**
+     * An admin can hide a path students are already enrolled in by switching
+     * its type. Opening it is then a 404, so it must leave every place that
+     * links to it too: the in-progress list, the catalog's own section and the
+     * welcome page's "continue" button.
+     */
+    public function test_a_path_hidden_after_enrolling_leaves_the_users_own_lists(): void
+    {
+        $user = User::factory()->create();
+        $path = LearningPath::create(['name' => 'Soon hidden', 'language' => 'bg', 'type' => LearningPathType::Regular]);
+        $lesson = Lesson::create(['name' => 'Greetings', 'description' => 'D']);
+        $lesson->attachExerciseAtEnd(Exercise::create([
+            'name' => 'Ex',
+            'decision_type' => ExerciseType::TRUE_FALSE->value,
+            'clause' => ['sentence' => 'Здравей means hello.', 'correct_option' => true, 'explanation' => 'E.'],
+        ]));
+        $path->lessons()->attach($lesson->id);
+        $user->learningPaths()->attach($path->id);
+
+        $ownPaths = fn () => $this->actingAs($user)->get(route('learning-paths.in-progress'))
+            ->assertOk()
+            ->inertiaProps('unfinishedPaths');
+        $continueLessonId = fn () => $this->actingAs($user)->get('/')->inertiaProps('continueLessonId');
+
+        $this->assertSame(['Soon hidden'], array_column($ownPaths(), 'name'));
+        $this->assertSame($lesson->id, $continueLessonId());
+
+        $path->update(['type' => LearningPathType::Test]);
+
+        $this->assertSame([], $ownPaths());
+        $this->assertNull($continueLessonId());
+        $this->actingAs($user)->get(route('learning-paths.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('unfinishedPaths', []));
+    }
 }

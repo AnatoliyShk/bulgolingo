@@ -104,7 +104,9 @@ class ProgressService
     /**
      * The user's enrolled paths with progress, most recently enrolled first.
      * Rows without an enrollment timestamp sort last, as Postgres puts nulls
-     * first on DESC.
+     * first on DESC. A path the user can no longer see (an admin hid it after
+     * they enrolled) is left out, since opening it would be a 404; every
+     * "your paths" list and the "continue" button come from here.
      *
      * @return Collection<int, LearningPath>
      */
@@ -113,6 +115,7 @@ class ProgressService
         return $this->decoratePathsWithProgress(
             $user,
             $user->learningPaths()
+                ->visibleTo($user)
                 ->withCount('lessons')
                 ->orderByRaw("coalesce(learning_path_user.created_at, '1970-01-01') desc")
                 ->get()
