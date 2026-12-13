@@ -17,14 +17,16 @@ class TranscribeAudioRequest extends FormRequest
 
     /**
      * The formats and the 25 MB cap are the transcription provider's own
-     * limits, so a file it would refuse is turned away before it is sent.
+     * limits, so a file it would refuse is turned away before it is sent. The
+     * 1 KB floor turns away an empty clip, such as a recording stopped at once,
+     * which the AI SDK would otherwise fail on.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'audio' => ['required', 'file', 'mimes:mp3,mp4,mpeg,mpga,m4a,wav,webm,ogg,oga,flac', 'max:25600'],
+            'audio' => ['required', 'file', 'mimes:mp3,mp4,mpeg,mpga,m4a,wav,webm,ogg,oga,flac', 'min:1', 'max:25600'],
             'language_id' => ['required', 'integer', 'exists:languages,id'],
         ];
     }

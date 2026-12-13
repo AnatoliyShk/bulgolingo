@@ -73,6 +73,3 @@ Route::prefix('lesson')->name('lesson.')->controller(LessonController::class)->w
         Route::post('/{lesson}/restart', 'restart')->name('restart');
     });
 });
-
-require __DIR__.'/admin.php';
-require __DIR__.'/auth.php';
