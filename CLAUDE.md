@@ -213,6 +213,8 @@ When creating a Vue component always:
 ### Infrastructure
 The Docker Compose setup (`compose.yaml`) uses Laravel Sail's **PHP 8.5** runtime (`vendor/laravel/sail/runtimes/8.5`) with **PostgreSQL 18** and **Redis**. The NativePHP mobile build embeds PHP 8.5 too, pinned in `nativephp.lock`. The local dev default (without Docker) uses **SQLite** (`database/database.sqlite`). Queue driver defaults to `database`; jobs are dispatched for word count updates.
 
+Audio transcription (admin exercise form) goes through `config('ai.default_for_transcription')`, set by `AI_TRANSCRIPTION_PROVIDER`: `groq` (default, `GROQ_API_KEY`) or `whisper`, a local Speaches container started with `docker compose --profile whisper up -d whisper` (model from `WHISPER_MODEL`, downloaded on first start).
+
 ## Current time
 - Read the clock (`now()`, `Carbon::now()`, `today()`) only where work enters the app: a controller action, an artisan command, a scheduled closure, a seeder, or the code that dispatches a job
 - Pass that moment down as a `CarbonInterface` parameter (`$at`, `$completedAt`) to services, models and jobs; they never call `now()` themselves

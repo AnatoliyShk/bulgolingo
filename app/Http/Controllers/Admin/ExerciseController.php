@@ -10,6 +10,7 @@ use App\Models\Exercise;
 use App\Models\Images;
 use App\Models\Language;
 use App\Models\Lesson;
+use App\Services\GroqRateLimitCacheService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -30,12 +31,13 @@ class ExerciseController extends Controller
         ]);
     }
 
-    public function create(Lesson $lesson)
+    public function create(Lesson $lesson, GroqRateLimitCacheService $rateLimit)
     {
         return Inertia::render('Admin/Exercises/Create', [
             'lesson' => $lesson,
             'exerciseTypes' => ExerciseType::options(),
             'languageOptions' => Language::formOptions(),
+            'transcriptionQuota' => $rateLimit->status(now()),
         ]);
     }
 
@@ -52,12 +54,13 @@ class ExerciseController extends Controller
         return redirect()->route('admin.lessons.edit', $lesson)->with('success', 'Exercise created.');
     }
 
-    public function edit(Exercise $exercise)
+    public function edit(Exercise $exercise, GroqRateLimitCacheService $rateLimit)
     {
         return Inertia::render('Admin/Exercises/Edit', [
             'exercise' => $exercise->load('lessons', 'images'),
             'exerciseTypes' => ExerciseType::options(),
             'languageOptions' => Language::formOptions(),
+            'transcriptionQuota' => $rateLimit->status(now()),
         ]);
     }
 

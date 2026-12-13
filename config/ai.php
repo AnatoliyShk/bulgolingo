@@ -16,7 +16,7 @@ return [
     'default' => 'openai',
     'default_for_images' => 'gemini',
     'default_for_audio' => 'openai',
-    'default_for_transcription' => 'openai',
+    'default_for_transcription' => env('AI_TRANSCRIPTION_PROVIDER', 'groq'),
     'default_for_embeddings' => 'gemini',
     'default_for_reranking' => 'cohere',
 
@@ -157,6 +157,17 @@ return [
         'xai' => [
             'driver' => 'xai',
             'key' => env('XAI_API_KEY'),
+        ],
+
+        // The local Speaches container from compose.yaml (`--profile whisper`),
+        // picked with AI_TRANSCRIPTION_PROVIDER=whisper. It ignores the key.
+        'whisper' => [
+            'driver' => 'openai-compatible',
+            'url' => env('WHISPER_URL', 'http://whisper:8000/v1'),
+            'key' => env('WHISPER_API_KEY', 'local'),
+            'models' => [
+                'transcription' => ['default' => env('WHISPER_MODEL', 'Systran/faster-whisper-small')],
+            ],
         ],
     ],
 

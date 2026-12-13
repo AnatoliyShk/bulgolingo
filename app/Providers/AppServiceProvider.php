@@ -8,6 +8,7 @@ use App\Observers\UserExerciseCompletionObserver;
 use App\Services\CacheHitRateCacheService;
 use App\Services\CompletedLessonStatsCacheService;
 use App\Services\ExerciseActivityCacheService;
+use App\Services\GroqRateLimitCacheService;
 use App\Services\SiteSettingsService;
 use App\Services\SlowRequestCacheService;
 use App\Services\TopUsersCacheService;
@@ -17,6 +18,7 @@ use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -62,7 +64,10 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services. The log viewer is for admins alone:
      * the read-only admin visitor role is kept out, since logs can carry user
-     * emails and the viewer can delete log files.
+     * emails and the viewer can delete log files. Every HTTP client response
+     * is offered to the Groq rate-limit cache, which keeps only Groq
+     * transcription headers, because the AI SDK hands back the transcript
+     * without them.
      */
     public function boot(): void
     {
@@ -83,6 +88,10 @@ class AppServiceProvider extends ServiceProvider
             if (static::isTrackedCacheEvent($event)) {
                 app(CacheHitRateCacheService::class)->recordMiss();
             }
+        });
+
+        Event::listen(function (ResponseReceived $event) {
+            app(GroqRateLimitCacheService::class)->record($event->request, $event->response, now());
         });
 
         RateLimiter::for('api', static::apiLimit(...));

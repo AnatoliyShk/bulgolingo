@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\MetricsController as AdminMetricsController;
 use App\Http\Controllers\Admin\ScriptedDialogueController as AdminScriptedDialogueController;
 use App\Http\Controllers\Admin\ScriptedLineController as AdminScriptedLineController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\TranscriptionController as AdminTranscriptionController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VitalsController as AdminVitalsController;
 use App\Http\Controllers\ExerciseController;
@@ -103,6 +104,8 @@ Route::middleware(['auth', 'admin', 'admin.visitor-restrict'])->prefix('admin')-
             Route::post('/', 'store')->name('store');
         });
     });
+
+    Route::post('transcriptions', AdminTranscriptionController::class)->name('transcriptions.store');
 
     Route::resource('bots', AdminBotController::class)->except('show');
     Route::resource('scripted-dialogues', AdminScriptedDialogueController::class)->except('show');
