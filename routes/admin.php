@@ -13,10 +13,9 @@ use App\Http\Controllers\Admin\TranscriptionController as AdminTranscriptionCont
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VitalsController as AdminVitalsController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware(['auth', 'admin', 'admin.visitor-restrict'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', fn () => Inertia::render('Admin/Index'))->name('index');
+    Route::inertia('/', 'Admin/Index')->name('index');
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
     Route::get('vitals', [AdminVitalsController::class, 'index'])->name('vitals.index');
 
