@@ -1,6 +1,7 @@
 <script setup>
 import '@/assets/scss/components/tutor-bot.scss'
 import { computed, nextTick, ref, onBeforeUnmount } from 'vue'
+import { csrfToken } from '@/csrfToken'
 
 // How many turns travel back to the server with each question. The endpoint
 // caps this at six, and every replayed turn is paid for again, so the widget
@@ -24,15 +25,6 @@ const suggestions = [
 ]
 
 const canSend = computed(() => question.value.trim().length >= 2 && !streaming.value)
-
-// The layout carries no csrf-token meta tag, so the token comes from the
-// XSRF-TOKEN cookie Laravel sets on every web response — the same one Inertia
-// reads for the rest of the app. It arrives url-encoded.
-function csrfToken() {
-    const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))
-
-    return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : ''
-}
 
 function toggle() {
     open.value = !open.value

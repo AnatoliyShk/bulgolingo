@@ -1,0 +1,28 @@
+.admin-audio-transcriber {
+    @apply mt-2;
+
+    &__controls { @apply flex flex-wrap items-center gap-2; }
+
+    &__language {
+        @apply rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200;
+    }
+
+    &__button {
+        @apply cursor-pointer rounded border border-indigo-300 px-2.5 py-1 text-xs font-medium text-indigo-600 transition-colors hover:bg-indigo-50 focus-within:ring-2 focus-within:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-500/60 dark:text-indigo-400 dark:hover:bg-indigo-500/10;
+
+        &--recording { @apply border-red-400 text-red-600 hover:bg-red-50 dark:border-red-500/60 dark:text-red-400 dark:hover:bg-red-500/10; }
+        &--disabled  { @apply cursor-not-allowed opacity-50; }
+    }
+
+    &__file-input { @apply sr-only; }
+    &__status     { @apply text-xs text-gray-500 dark:text-gray-400; }
+    &__error      { @apply mt-1 text-xs text-red-500; }
+}
+
+// The provider's remaining budget, shown once by the exercise form for all of
+// its transcribers.
+.admin-transcription-quota {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+
+    &--blocked { @apply text-red-500 dark:text-red-400; }
+}

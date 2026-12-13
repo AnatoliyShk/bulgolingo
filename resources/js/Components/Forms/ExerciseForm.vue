@@ -1,7 +1,8 @@
 <script setup>
 import '@/assets/scss/components/admin/exercises.scss';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
+import AudioTranscriber from '@/Components/Admin/AudioTranscriber.vue';
 import ImageUpload from '@/Components/Forms/ImageUpload.vue';
 import { padPairs, useWordPairs } from '@/composables/useWordPairs';
 
@@ -17,6 +18,7 @@ const props = defineProps({
     submitRoute:     { type: String, required: true },
     lessonId:        { type: Number, default: null },
     cancelHref:      { type: String, default: null },
+    transcriptionQuota: { type: Object, default: null },
 });
 
 const emit = defineEmits(['success', 'cancel']);
@@ -95,6 +97,27 @@ const {
     shuffleColumns,
 } = useWordPairs(form, minPairs);
 
+// A transcript is added after whatever the field already holds, so a second
+// clip continues the text instead of replacing it.
+function insertTranscript(field, text) {
+    form.clause[field] = [form.clause[field]?.trim(), text].filter(Boolean).join(' ');
+}
+
+// The provider's remaining budget as the page loaded it, then as each
+// transcription left it. Null when the provider reports none (local Whisper).
+const quota = ref(props.transcriptionQuota);
+
+function quotaTime(iso) {
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+const quotaText = computed(() => {
+    if (!quota.value) return '';
+    if (!quota.value.available) return `Groq limit reached, available again at ${quotaTime(quota.value.blocked_until ?? quota.value.resets_at)}.`;
+    if (quota.value.percent === null) return 'Groq: available, usage shown after the first transcription.';
+    return `Groq: ${quota.value.percent}% of today's requests left (${quota.value.remaining.toLocaleString()} / ${quota.value.limit.toLocaleString()}).`;
+});
+
 function submit() {
     if (tooFewPairs.value) return;
     form.submit(isEditing ? 'put' : 'post', props.submitRoute, {
@@ -147,6 +170,12 @@ function submit() {
                 </option>
             </select>
             <p v-if="form.errors.language_id" class="mt-1 text-xs text-red-500">{{ form.errors.language_id }}</p>
+            <p
+                v-if="quotaText"
+                class="admin-transcription-quota mt-1"
+                :class="{ 'admin-transcription-quota--blocked': !quota.available }"
+                data-testid="transcription-quota"
+            >{{ quotaText }}</p>
         </div>
 
         <!-- Translation language (word pairs only) -->
@@ -258,6 +287,12 @@ function submit() {
                     class="admin-form__input"
                     placeholder="e.g. The sky is green."
                 />
+                <AudioTranscriber
+                    :languages="languageOptions.languages"
+                    :language-id="form.language_id"
+                    @transcribed="insertTranscript('sentence', $event)"
+                    @quota="quota = $event"
+                />
                 <p v-if="form.errors['clause.sentence']" class="mt-1 text-xs text-red-500">{{ form.errors['clause.sentence'] }}</p>
             </div>
 
@@ -317,6 +352,12 @@ function submit() {
                     class="admin-form__input"
                     placeholder="e.g. The __ is on the table"
                 />
+                <AudioTranscriber
+                    :languages="languageOptions.languages"
+                    :language-id="form.language_id"
+                    @transcribed="insertTranscript('sentence', $event)"
+                    @quota="quota = $event"
+                />
                 <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Use <code class="font-mono">__</code> to mark the blank position in the sentence.</p>
                 <p v-if="form.errors['clause.sentence']" class="mt-1 text-xs text-red-500">{{ form.errors['clause.sentence'] }}</p>
             </div>
@@ -359,6 +400,12 @@ function submit() {
                 rows="3"
                 class="admin-form__textarea"
                 placeholder="Explain the correct answer"
+            />
+            <AudioTranscriber
+                :languages="languageOptions.languages"
+                :language-id="form.language_id"
+                @transcribed="insertTranscript('explanation', $event)"
+                @quota="quota = $event"
             />
             <p v-if="form.errors['clause.explanation']" class="mt-1 text-xs text-red-500">{{ form.errors['clause.explanation'] }}</p>
         </div>

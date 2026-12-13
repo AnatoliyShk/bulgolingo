@@ -10,6 +10,7 @@ const props = defineProps({
     exercise: Object,
     exerciseTypes: Array,
     languageOptions: Object,
+    transcriptionQuota: Object,
 });
 
 const lesson = computed(() => props.exercise.lessons?.[0] ?? null);
@@ -33,6 +34,7 @@ const lesson = computed(() => props.exercise.lessons?.[0] ?? null);
                         :exercise="exercise"
                         :exercise-types="exerciseTypes"
                         :language-options="languageOptions"
+                        :transcription-quota="transcriptionQuota"
                         :submit-route="route('admin.exercises.update', exercise.id)"
                         :cancel-href="lesson ? route('admin.lessons.edit', lesson.id) : route('admin.exercises.index')"
                     />

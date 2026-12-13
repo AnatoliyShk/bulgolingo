@@ -8,6 +8,7 @@ defineProps({
     lesson: Object,
     exerciseTypes: Array,
     languageOptions: Object,
+    transcriptionQuota: Object,
 });
 </script>
 
@@ -28,6 +29,7 @@ defineProps({
                     <ExerciseForm
                         :exercise-types="exerciseTypes"
                         :language-options="languageOptions"
+                        :transcription-quota="transcriptionQuota"
                         :lesson-id="lesson.id"
                         :submit-route="route('admin.exercises.store', lesson.id)"
                         :cancel-href="route('admin.lessons.edit', lesson.id)"
